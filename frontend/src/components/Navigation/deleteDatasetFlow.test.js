@@ -268,6 +268,7 @@ describe('Phase B: Mounted React DatasetNavigator & DeleteDatasetModal Flow (14 
       window.__MOUNT_DELETE_NAV__();
     });
     await page.waitForSelector('[data-testid="dataset-navigator"]');
+    await page.waitForFunction(() => Boolean(window.__DATALENS_CTX__?.fetchUserDatasets));
     await page.evaluate(() => { void window.__DATALENS_CTX__.fetchUserDatasets(); });
     await page.waitForFunction((expectedLen) => {
       return document.querySelectorAll('[data-testid^="dataset-card-"]').length === expectedLen;
@@ -323,6 +324,11 @@ describe('Phase B: Mounted React DatasetNavigator & DeleteDatasetModal Flow (14 
       // Escape closes modal without calling DELETE and restores focus to trigger
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => !document.querySelector('[data-testid="delete-dataset-modal"]'));
+      // Focus restoration runs asynchronously in DatasetNavigator's useEffect after commit
+      await page.waitForFunction(
+        (id) => document.activeElement?.getAttribute('data-testid') === `dataset-menu-trigger-${id}`,
+        dsB
+      );
       const focusedTestId = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
       assert.equal(focusedTestId, `dataset-menu-trigger-${dsB}`);
 
@@ -361,6 +367,9 @@ describe('Phase B: Mounted React DatasetNavigator & DeleteDatasetModal Flow (14 
       await page.evaluate(async () => {
         await window.__DATALENS_CTX__.applyFilters({ amount: { min: 10 } });
       });
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="active-filters-count"]')?.textContent === '1'
+      );
       assert.equal(await page.textContent('[data-testid="active-filters-count"]'), '1');
 
       // Delete dsDup2 (duplicate filename 'sales.csv' inactive)
@@ -490,8 +499,8 @@ describe('Phase B: Mounted React DatasetNavigator & DeleteDatasetModal Flow (14 
       await page.evaluate((targetId) => {
         window.__SWITCH_HOLD_QUEUE__.push((res) => { window.__RELEASE_SWITCH__ = res; });
         window.__LIST_HOLD_QUEUE__.push((res) => { window.__RELEASE_STALE_LIST__ = res; });
-        void window.__DATALENS_CTX__.fetchUserDatasets();
-        void window.__DATALENS_CTX__.switchDataset(targetId);
+        window.__STALE_LIST_PROMISE__ = window.__DATALENS_CTX__.fetchUserDatasets();
+        window.__STALE_SWITCH_PROMISE__ = window.__DATALENS_CTX__.switchDataset(targetId);
       }, dsRace);
 
       // Delete dsRace via context while switch(dsRace) and stale list are both in-flight
@@ -499,12 +508,13 @@ describe('Phase B: Mounted React DatasetNavigator & DeleteDatasetModal Flow (14 
         await window.__DATALENS_CTX__.deleteUserDataset(targetId);
       }, dsRace);
 
-      // Now resolve late switch(dsRace) and late stale list
-      await page.evaluate(() => {
+      // Now resolve late switch(dsRace) and late stale list, and await both plus React paint flush
+      await page.evaluate(async () => {
         if (window.__RELEASE_SWITCH__) window.__RELEASE_SWITCH__();
         if (window.__RELEASE_STALE_LIST__) window.__RELEASE_STALE_LIST__();
+        await Promise.all([window.__STALE_LIST_PROMISE__, window.__STALE_SWITCH_PROMISE__]);
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       });
-      await page.waitForTimeout(80);
 
       // dsRace must NEVER become active or reappear in userDatasets
       assert.equal(await page.textContent('[data-testid="active-dataset-id"]'), dsKeep);
@@ -515,8 +525,18 @@ describe('Phase B: Mounted React DatasetNavigator & DeleteDatasetModal Flow (14 
       await page.locator(`[data-testid="dataset-menu-trigger-${dsKeep}"]`).focus();
       await page.keyboard.press('Enter');
       await page.waitForSelector(`[data-testid="dataset-menu-${dsKeep}"]`);
+      // Wait for menu's passive useEffect (attaches Escape listener synchronously before rAF focus)
+      await page.waitForFunction(
+        (id) => document.activeElement?.getAttribute('data-testid') === `dataset-delete-action-${id}`,
+        dsKeep
+      );
       await page.keyboard.press('Escape');
       await page.waitForFunction((id) => !document.querySelector(`[data-testid="dataset-menu-${id}"]`), dsKeep);
+      // Focus restoration runs asynchronously in DatasetNavigator's useEffect after commit
+      await page.waitForFunction(
+        (id) => document.activeElement?.getAttribute('data-testid') === `dataset-menu-trigger-${id}`,
+        dsKeep
+      );
       assert.equal(
         await page.evaluate(() => document.activeElement?.getAttribute('data-testid')),
         `dataset-menu-trigger-${dsKeep}`
@@ -526,6 +546,10 @@ describe('Phase B: Mounted React DatasetNavigator & DeleteDatasetModal Flow (14 
       await page.click(`[data-testid="dataset-menu-trigger-${dsKeep}"]`);
       await page.click(`[data-testid="dataset-delete-action-${dsKeep}"]`);
       await page.waitForSelector('[data-testid="delete-dataset-modal"]');
+      // DeleteDatasetModal focuses the input in useEffect + requestAnimationFrame after mount
+      await page.waitForFunction(
+        () => document.activeElement?.getAttribute('data-testid') === 'delete-confirm-input'
+      );
       const initialFocus = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
       assert.equal(initialFocus, 'delete-confirm-input');
 
@@ -580,6 +604,13 @@ describe('Phase B: Mounted React DatasetNavigator & DeleteDatasetModal Flow (14 
         await window.__DATALENS_CTX__.deleteUserDataset(oldId);
       }, dsActive);
 
+      // Wait for React to commit the cleared active state and removed card after the promise resolves
+      await page.waitForFunction(
+        (oldId) =>
+          document.querySelector('[data-testid="active-dataset-id"]')?.textContent === 'NONE' &&
+          document.querySelectorAll(`[data-testid="dataset-card-${oldId}"]`).length === 0,
+        dsActive
+      );
       assert.equal(await page.textContent('[data-testid="active-dataset-id"]'), 'NONE');
       assert.equal(await page.locator(`[data-testid="dataset-card-${dsActive}"]`).count(), 0);
 
@@ -589,8 +620,11 @@ describe('Phase B: Mounted React DatasetNavigator & DeleteDatasetModal Flow (14 
         await window.__UPLOAD_PROMISE__;
       });
 
+      // uploadFile triggers fetchUserDatasets() without awaiting it, so wait for both active state and new card
       await page.waitForFunction(
-        (id) => document.querySelector('[data-testid="active-dataset-id"]')?.textContent === id,
+        (id) =>
+          document.querySelector('[data-testid="active-dataset-id"]')?.textContent === id &&
+          document.querySelectorAll(`[data-testid="dataset-card-${id}"]`).length === 1,
         dsUploaded
       );
       assert.equal(await page.textContent('[data-testid="active-dataset-id"]'), dsUploaded);
