@@ -204,6 +204,7 @@ describe('TEST-01: End-to-End Browser Verification Suite', { timeout: 60000 }, (
       assert.ok(await shapeBadge.isVisible(), 'Shape badge must display 4 rows • 5 cols');
 
       // Verify workspace transitioned from hero to analytics dashboard
+      await page.getByRole('button', { name: 'Data Table' }).click();
       const tableRows = page.locator('text=USA').first();
       await tableRows.waitFor({ state: 'visible', timeout: 8000 });
       assert.ok(await tableRows.isVisible(), 'Data table must render records from ingested dataset');
@@ -237,6 +238,9 @@ describe('TEST-01: End-to-End Browser Verification Suite', { timeout: 60000 }, (
       // Ingest sample dataset
       await page.locator('text=Global Sales & Operations').first().click();
       await page.locator('text=sample_sales_analytics.csv').first().waitFor({ state: 'visible', timeout: 8000 });
+
+      // The table lives in its own workspace view
+      await page.getByRole('button', { name: 'Data Table' }).click();
 
       // Locate table search input in AdvancedDataTable
       const searchInput = page.locator('input[placeholder="Search table rows..."]').first();
@@ -320,7 +324,10 @@ describe('TEST-01: End-to-End Browser Verification Suite', { timeout: 60000 }, (
         const boxShadow = comp.boxShadow;
 
         const hasVisibleOutline = outlineWidth > 0 && outlineStyle !== 'none' && outlineColor !== 'transparent' && outlineColor !== 'rgba(0, 0, 0, 0)';
-        const hasVisibleRing = Boolean(boxShadow && boxShadow !== 'none' && !boxShadow.includes('0px 0px 0px 0px'));
+        // Tailwind always emits empty (0px spread) layers alongside the ring; require a visible non-transparent layer
+        const hasVisibleRing = Boolean(boxShadow) && boxShadow !== 'none' && boxShadow
+          .split(/,(?![^(]*\))/)
+          .some((layer) => !layer.includes('0px 0px 0px 0px') && !/rgba\([^)]*,\s*0(?:\.0+)?\s*\)|transparent/.test(layer));
 
         return {
           tagName: el.tagName.toLowerCase(),

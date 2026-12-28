@@ -2081,22 +2081,91 @@ class TestModelRegistryPostgresIntegration:
             "delete_dataset_models_directory",
             "_delete_model_artifact_post_commit_unlocked",
         }
+        # Gate B.1 (DEF-OR-04): DELETE /datasets clears this directory only inside
+        # app._cleanup_dataset_models_inline after committing row deletion under Lock 2001;
+        # register_model rejects a deleted dataset, so no writer can race it.
+        approved_calls = {
+            ("app.py", "_cleanup_dataset_models_inline", "delete_dataset_models_directory")
+        }
+
+        def _scan_tree(tree: ast.AST, rel_path: str) -> Tuple[List[str], int]:
+            found_violations: List[str] = []
+            approved_hits = 0
+
+            class _StorageCallVisitor(ast.NodeVisitor):
+                def __init__(self) -> None:
+                    self._scope_stack: List[str] = []
+
+                def visit_ClassDef(self, node: ast.ClassDef) -> None:
+                    self._scope_stack.append(node.name)
+                    self.generic_visit(node)
+                    self._scope_stack.pop()
+
+                def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+                    self._scope_stack.append(node.name)
+                    self.generic_visit(node)
+                    self._scope_stack.pop()
+
+                def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+                    self._scope_stack.append(node.name)
+                    self.generic_visit(node)
+                    self._scope_stack.pop()
+
+                def visit_Call(self, node: ast.Call) -> None:
+                    nonlocal approved_hits
+                    func = node.func
+                    enclosing = ".".join(self._scope_stack) if self._scope_stack else "<module>"
+                    if isinstance(func, ast.Attribute) and func.attr in forbidden_methods:
+                        if (rel_path, enclosing, func.attr) in approved_calls:
+                            approved_hits += 1
+                        else:
+                            found_violations.append(
+                                f"{rel_path}:{node.lineno}:{enclosing}:{func.attr}"
+                            )
+                    elif isinstance(func, ast.Name) and func.id in forbidden_methods:
+                        found_violations.append(
+                            f"{rel_path}:{node.lineno}:{enclosing}:{func.id}"
+                        )
+                    self.generic_visit(node)
+
+            _StorageCallVisitor().visit(tree)
+            return found_violations, approved_hits
+
         violations: List[str] = []
+        total_approved_hits = 0
         for py_file in backend_root.rglob("*.py"):
             resolved = py_file.resolve()
             if "tests" in resolved.parts or ".venv" in resolved.parts or "__pycache__" in resolved.parts:
                 continue
             if resolved in allowed_storage_callers:
                 continue
+            rel_posix = py_file.relative_to(backend_root).as_posix()
             tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
-            for node in ast.walk(tree):
-                if isinstance(node, ast.Call):
-                    func = node.func
-                    if isinstance(func, ast.Attribute) and func.attr in forbidden_methods:
-                        violations.append(f"{py_file.relative_to(backend_root)}:{node.lineno}:{func.attr}")
-                    elif isinstance(func, ast.Name) and func.id in forbidden_methods:
-                        violations.append(f"{py_file.relative_to(backend_root)}:{node.lineno}:{func.id}")
+            file_violations, file_approved = _scan_tree(tree, rel_posix)
+            violations.extend(file_violations)
+            total_approved_hits += file_approved
+
         assert violations == [], f"Uncoordinated production storage mutations detected: {violations}"
+        assert total_approved_hits == 1, (
+            f"Expected exactly 1 Gate B.1 approved cleanup call in app._cleanup_dataset_models_inline, "
+            f"found {total_approved_hits}"
+        )
+
+        # Self-verify that the Gate B.1 exception stays strictly scoped and blocks all other mutations
+        negative_cases = [
+            ("app.py", "def other_fn(ms):\n    ms.delete_dataset_models_directory()\n"),
+            ("app.py", "class C:\n    def _cleanup_dataset_models_inline(self, ms):\n        ms.delete_dataset_models_directory()\n"),
+            ("app.py", "def other_fn(ms):\n    def _cleanup_dataset_models_inline():\n        ms.delete_dataset_models_directory()\n"),
+            ("app.py", "def _cleanup_dataset_models_inline(ms):\n    ms.delete_model()\n"),
+            ("app.py", "def _cleanup_dataset_models_inline(ms):\n    ms.save_model()\n"),
+            ("app.py", "def _cleanup_dataset_models_inline():\n    delete_dataset_models_directory()\n"),
+            ("routes/reports.py", "def _cleanup_dataset_models_inline(ms):\n    ms.delete_dataset_models_directory()\n"),
+        ]
+        for synth_rel, synth_src in negative_cases:
+            synth_violations, _ = _scan_tree(ast.parse(synth_src), synth_rel)
+            assert len(synth_violations) == 1, (
+                f"Expected AST guard to reject uncoordinated call in {synth_rel}: {synth_src!r}"
+            )
 
         for name in (
             "register_model",

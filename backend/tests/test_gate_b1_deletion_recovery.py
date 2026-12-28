@@ -69,8 +69,10 @@ def _resolve_test_db_url() -> str:
         if explicit.rstrip("/").lower().endswith("/datalens_dev"):
             raise RuntimeError("Refusing to run Gate B.1 tests against datalens_dev")
         return explicit
-    base = db_settings.async_url.rsplit("/", 1)[0]
-    return f"{base}/datalens_test"
+    if db_settings.async_url and "/" in db_settings.async_url:
+        base = db_settings.async_url.rsplit("/", 1)[0]
+        return f"{base}/datalens_test"
+    return "postgresql+asyncpg://postgres@127.0.0.1:5432/datalens_test"
 
 
 PG_TEST_URL = _resolve_test_db_url()

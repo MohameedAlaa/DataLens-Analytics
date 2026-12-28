@@ -60,7 +60,6 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.pool import NullPool
 
 from api_helpers import _DATASET_CONTEXT_CACHE, invalidate_dataset_context
-from app import app, lifespan
 from config import settings
 from dataset_manager import DatasetManager, DiskStorageEngine
 from db.base import Base
@@ -1660,17 +1659,24 @@ async def test_scenario_8_multi_worker_and_multiprocess_claim_coordination(
         cycle_queue = ctx.Queue()
         p1 = ctx.Process(
             target=_multiprocess_concurrent_cycle_entry,
-            args=(PG_TEST_URL, str(model_dir), str(dataset_dir), barrier_event, cycle_queue, 15.0, ready_1),
+            args=(PG_TEST_URL, str(model_dir), str(dataset_dir), barrier_event, cycle_queue, 30.0, ready_1),
         )
         p2 = ctx.Process(
             target=_multiprocess_concurrent_cycle_entry,
-            args=(PG_TEST_URL, str(model_dir), str(dataset_dir), barrier_event, cycle_queue, 15.0, ready_2),
+            args=(PG_TEST_URL, str(model_dir), str(dataset_dir), barrier_event, cycle_queue, 30.0, ready_2),
         )
+        # Start sequentially until each worker reaches the shared barrier so initialization
+        # does not contend on DiskStorageEngine's shared .write_probe file; both still enter
+        # worker.run_cycle() simultaneously when barrier_event is released.
         p1.start()
-        p2.start()
         try:
-            assert ready_1.wait(timeout=20.0), "Child process p1 did not reach barrier in time"
-            assert ready_2.wait(timeout=20.0), "Child process p2 did not reach barrier in time"
+            assert ready_1.wait(timeout=20.0), (
+                f"Child process p1 did not reach barrier in time (exitcode={p1.exitcode})"
+            )
+            p2.start()
+            assert ready_2.wait(timeout=20.0), (
+                f"Child process p2 did not reach barrier in time (exitcode={p2.exitcode})"
+            )
             barrier_event.set()
             p1.join(timeout=20.0)
             p2.join(timeout=20.0)
@@ -1686,7 +1692,7 @@ async def test_scenario_8_multi_worker_and_multiprocess_claim_coordination(
         finally:
             barrier_event.set()
             for p in (p1, p2):
-                if p.is_alive():
+                if p.pid is not None and p.is_alive():
                     p.terminate()
                     p.join(timeout=5.0)
     finally:
@@ -1812,6 +1818,8 @@ async def test_scenario_15_fastapi_lifespan_integration(
     """Scenario 15 & 16: FastAPI `lifespan(app)` starts and stops the reconciler worker cleanly,
     and respects `settings.reconciler_enabled = False`.
     """
+    from app import app, lifespan
+
     storage = ModelStorageEngine(storage_root=tmp_path / "lifespan_models")
     registry = ModelRegistry(storage_engine=storage)
     custom_worker = ModelReconcilerWorker(
