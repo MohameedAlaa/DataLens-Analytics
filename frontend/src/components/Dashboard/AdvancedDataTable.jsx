@@ -1,6 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useData } from '../../context/DataContext';
+import ColumnIntelligencePopover from './ColumnIntelligencePopover';
 import {
+  MoreVertical,
   Search,
   Download,
   Eye,
@@ -18,9 +20,19 @@ import {
 } from 'lucide-react';
 
 export default function AdvancedDataTable() {
-  const { datasetInfo, filteredData } = useData();
+  const {
+    datasetInfo,
+    rawData,
+    filteredData,
+    filters,
+    applyFilters,
+    hygieneProfile,
+    hygieneLoading,
+    fetchHygieneProfile,
+  } = useData();
   const rows = filteredData || [];
 
+  const [activeColumnMenu, setActiveColumnMenu] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -31,6 +43,12 @@ export default function AdvancedDataTable() {
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [copiedCell, setCopiedCell] = useState(null);
   const [showColMenu, setShowColMenu] = useState(false);
+  const [highlightedColumn, setHighlightedColumn] = useState(null);
+  const [hiddenColumnNotice, setHiddenColumnNotice] = useState(null);
+
+  const scrollViewportRef = useRef(null);
+  const highlightTimerRef = useRef(null);
+  const noticeTimerRef = useRef(null);
 
   const allColumns = useMemo(() => {
     if (rows.length > 0 && rows[0] && typeof rows[0] === 'object') {
@@ -42,6 +60,100 @@ export default function AdvancedDataTable() {
   const visibleColumns = useMemo(() => {
     return allColumns.filter(c => !hiddenColumns.includes(c));
   }, [allColumns, hiddenColumns]);
+
+  const columnBaselinesRef = useRef({});
+
+  // Reset active column popover and column baselines when active dataset changes
+  useEffect(() => {
+    setActiveColumnMenu(null);
+    columnBaselinesRef.current = {};
+    setHighlightedColumn(null);
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+  }, [datasetInfo?.dataset_id]);
+
+  // DL-GAP-09: Scoped table navigation and column highlight listener
+  useEffect(() => {
+    const handleHighlightColumn = (e) => {
+      const { columnName, datasetId } = e.detail || {};
+      if (!columnName || !datasetId) return;
+      if (!datasetInfo?.dataset_id || datasetId !== datasetInfo.dataset_id) return;
+      if (!allColumns || allColumns.length === 0) {
+        setHiddenColumnNotice('Table column metadata is currently unavailable.');
+        if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+        noticeTimerRef.current = setTimeout(() => setHiddenColumnNotice(null), 3500);
+        return;
+      }
+      if (!allColumns.includes(columnName)) return;
+
+      if (hiddenColumns.includes(columnName)) {
+        setHiddenColumnNotice(`Column "${columnName}" is hidden in table settings.`);
+        if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+        noticeTimerRef.current = setTimeout(() => setHiddenColumnNotice(null), 3500);
+        return;
+      }
+
+      const viewport = scrollViewportRef.current;
+      if (viewport) {
+        const headerEl = viewport.querySelector(`[data-column-name="${CSS.escape(columnName)}"]`);
+        if (headerEl) {
+          const viewportRect = viewport.getBoundingClientRect();
+          const headerRect = headerEl.getBoundingClientRect();
+          const deltaLeft = headerRect.left - viewportRect.left;
+          viewport.scrollBy({ left: deltaLeft - 40, behavior: 'smooth' });
+        }
+      }
+
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+      setHighlightedColumn(columnName);
+      highlightTimerRef.current = setTimeout(() => setHighlightedColumn(null), 2500);
+    };
+
+    window.addEventListener('datalens:highlight-column', handleHighlightColumn);
+    return () => {
+      window.removeEventListener('datalens:highlight-column', handleHighlightColumn);
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    };
+  }, [datasetInfo?.dataset_id, hiddenColumns]);
+
+  // Memoized column profile lookup map for O(1) performance on wide tables (50+ columns)
+  const columnProfileMap = useMemo(() => {
+    if (!hygieneProfile?.columns) return {};
+    const map = {};
+    for (const col of hygieneProfile.columns) {
+      map[col.name] = col;
+    }
+    return map;
+  }, [hygieneProfile]);
+
+  const handleApplyColumnFilter = (columnName, filterCondition) => {
+    if (!applyFilters) return;
+    if (filters && Object.prototype.hasOwnProperty.call(filters, columnName) && filters[columnName] !== undefined) {
+      if (!Object.prototype.hasOwnProperty.call(columnBaselinesRef.current, columnName)) {
+        columnBaselinesRef.current[columnName] = filters[columnName];
+      }
+    }
+    const newFilters = {
+      ...filters,
+      [columnName]: filterCondition,
+    };
+    applyFilters(newFilters);
+  };
+
+  const handleClearColumnFilter = (columnName) => {
+    if (!applyFilters) return;
+    if (Object.prototype.hasOwnProperty.call(columnBaselinesRef.current, columnName)) {
+      const baseline = columnBaselinesRef.current[columnName];
+      delete columnBaselinesRef.current[columnName];
+      applyFilters({
+        ...filters,
+        [columnName]: baseline,
+      });
+    } else {
+      const { [columnName]: _, ...rest } = filters || {};
+      applyFilters(rest);
+    }
+  };
 
   // Filter by search term
   const searchedRows = useMemo(() => {
@@ -144,9 +256,15 @@ export default function AdvancedDataTable() {
   }
 
   return (
-    <div className={`rounded-2xl border border-surface-border bg-surface-card flex flex-col transition-all ${
-      isFullScreen ? 'fixed inset-4 z-50 shadow-2xl bg-surface-bg' : 'relative'
+    <div data-table-id="datalens-primary-table" className={`rounded-xl border border-surface-border bg-surface-card flex flex-col transition-all ${
+      isFullScreen ? 'fixed inset-4 z-50 shadow-elevated bg-surface-bg' : 'relative'
     }`}>
+      {hiddenColumnNotice && (
+        <div className="px-4 py-2 bg-amber-500/15 border-b border-amber-500/30 text-amber-300 body-xs flex items-center justify-between animate-fadeIn">
+          <span>{hiddenColumnNotice}</span>
+          <button onClick={() => setHiddenColumnNotice(null)} className="text-amber-400 hover:text-amber-200 ml-2">✕</button>
+        </div>
+      )}
       {/* ── Toolbar: Responsive wrapping layout (Task 5) ── */}
       <div className="p-3.5 border-b border-surface-border flex flex-wrap items-center justify-between gap-3">
         {/* Left: Search input & Row Counter */}
@@ -200,10 +318,10 @@ export default function AdvancedDataTable() {
           <button
             onClick={() => setFreezeFirstCol(!freezeFirstCol)}
             aria-label={freezeFirstCol ? "Unfreeze first column" : "Freeze first column"}
-            className={`px-3 py-1.5 rounded-xl border body-xs flex items-center gap-1.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${
+            className={`px-3 py-1.5 min-h-[34px] rounded-lg border body-xs flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${
               freezeFirstCol
                 ? 'border-brand-500/40 bg-brand-500/10 text-brand-400 font-semibold'
-                : 'border-surface-border bg-surface-elevated text-content-secondary'
+                : 'border-surface-border bg-surface-elevated text-content-secondary hover:text-content-primary'
             }`}
           >
             {freezeFirstCol ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
@@ -214,7 +332,7 @@ export default function AdvancedDataTable() {
           <button
             onClick={exportCSV}
             aria-label="Export filtered data to CSV"
-            className="px-3 py-1.5 rounded-xl border border-surface-border bg-surface-elevated body-xs text-content-primary hover:bg-brand-500/10 hover:border-brand-500/30 flex items-center gap-1.5 transition-colors font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            className="px-3 py-1.5 min-h-[34px] rounded-lg border border-surface-border bg-surface-elevated body-xs text-content-primary hover:bg-brand-500/10 hover:border-brand-500/30 flex items-center gap-1.5 transition-colors font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             <Download className="w-3.5 h-3.5 text-brand-400" />
             <span>Export CSV</span>
@@ -224,7 +342,7 @@ export default function AdvancedDataTable() {
           <button
             onClick={() => setIsFullScreen(!isFullScreen)}
             aria-label={isFullScreen ? "Exit full screen view" : "Open full screen view"}
-            className="p-1.5 rounded-xl border border-surface-border bg-surface-elevated text-content-secondary hover:text-content-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            className="min-h-[34px] min-w-[34px] flex items-center justify-center p-1.5 rounded-lg border border-surface-border bg-surface-elevated text-content-secondary hover:text-content-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
             title={isFullScreen ? "Exit Full Screen" : "Full Screen"}
           >
             {isFullScreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -233,7 +351,7 @@ export default function AdvancedDataTable() {
       </div>
 
       {/* Main Scrollable Table Area */}
-      <div className="flex-1 overflow-auto custom-scrollbar max-h-[500px]">
+      <div ref={scrollViewportRef} data-testid="table-scroll-viewport" className="flex-1 overflow-auto custom-scrollbar max-h-[500px]">
         {paginatedRows.length === 0 ? (
           <div className="p-12 text-center body-xs text-content-secondary">
             No rows match the search query or active filter criteria.
@@ -253,14 +371,45 @@ export default function AdvancedDataTable() {
                 {visibleColumns.map((col, idx) => (
                   <th
                     key={col}
+                    data-column-name={col}
                     onClick={() => handleSort(col)}
-                    className={`p-3 font-semibold text-content-secondary cursor-pointer hover:text-content-primary select-none whitespace-nowrap ${
+                    className={`p-3 font-semibold text-content-secondary cursor-pointer hover:text-content-primary select-none whitespace-nowrap group/th transition-all duration-300 ${
+                      highlightedColumn === col ? "ring-2 ring-brand-400 bg-brand-500/20 text-brand-300 " : ""
+                    }${
                       freezeFirstCol && idx === 0 ? 'sticky left-0 bg-surface-elevated z-20 border-r border-surface-border' : ''
                     }`}
                   >
-                    <div className="flex items-center gap-1.5">
-                      <span>{col}</span>
-                      <ArrowUpDown className="w-3 h-3 opacity-50" />
+                    <div className="flex items-center justify-between gap-1.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="truncate">{col}</span>
+                        <ArrowUpDown className="w-3 h-3 opacity-50 group-hover/th:opacity-80 transition-opacity" />
+                      </div>
+                      <button
+                        type="button"
+                        data-testid={`col-action-trigger-${col}`}
+                        aria-label={`Column actions for ${col}`}
+                        aria-haspopup="dialog"
+                        aria-expanded={activeColumnMenu?.column === col}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          if (activeColumnMenu?.column === col) {
+                            setActiveColumnMenu(null);
+                          } else {
+                            setActiveColumnMenu({
+                              column: col,
+                              anchorRect: rect,
+                              triggerElement: e.currentTarget,
+                            });
+                            if (!hygieneProfile && datasetInfo?.dataset_id && !hygieneLoading && fetchHygieneProfile) {
+                              fetchHygieneProfile(datasetInfo.dataset_id);
+                            }
+                          }
+                        }}
+                        className="p-1 rounded-md text-content-muted hover:text-brand-400 hover:bg-surface-card transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+                      >
+                        <MoreVertical className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </th>
                 ))}
@@ -286,7 +435,9 @@ export default function AdvancedDataTable() {
                       />
                     </td>
                     {visibleColumns.map((col, cIdx) => {
-                      const cellVal = row[col] ?? '—';
+                      const rawCell = row[col];
+                      const isNullCell = rawCell === null || rawCell === undefined || rawCell === '';
+                      const cellVal = isNullCell ? '' : rawCell;
                       const cellKey = `${globalIdx}-${col}`;
                       const isCopied = copiedCell === cellKey;
                       return (
@@ -297,7 +448,16 @@ export default function AdvancedDataTable() {
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="truncate">{String(cellVal)}</span>
+                            {isNullCell ? (
+                              <span
+                                className="inline-flex items-center px-1.5 py-0.5 rounded bg-surface-elevated border border-surface-border text-[11px] font-mono text-content-muted uppercase"
+                                title="Missing / null cell"
+                              >
+                                NULL
+                              </span>
+                            ) : (
+                              <span className="truncate font-mono text-[12px]">{String(cellVal)}</span>
+                            )}
                             <button
                               onClick={() => copyToClipboard(cellVal, cellKey)}
                               className="opacity-0 group-hover:opacity-100 p-1 hover:bg-surface-elevated rounded text-content-muted hover:text-content-primary transition-opacity"
@@ -346,7 +506,7 @@ export default function AdvancedDataTable() {
               onClick={() => setPage(1)}
               disabled={currentPage === 1}
               aria-label="Go to first page"
-              className="p-1 rounded-lg border border-surface-border bg-surface-elevated disabled:opacity-40 hover:text-content-primary hover:border-surface-borderStrong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 transition-colors"
+              className="min-h-[34px] min-w-[34px] flex items-center justify-center p-1.5 rounded-lg border border-surface-border bg-surface-elevated disabled:opacity-40 hover:text-content-primary hover:border-surface-borderStrong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 transition-colors"
             >
               <ChevronsLeft className="w-4 h-4" />
             </button>
@@ -354,7 +514,7 @@ export default function AdvancedDataTable() {
               onClick={() => setPage(p => Math.max(1, p - 1))}
               disabled={currentPage === 1}
               aria-label="Go to previous page"
-              className="p-1 rounded-lg border border-surface-border bg-surface-elevated disabled:opacity-40 hover:text-content-primary hover:border-surface-borderStrong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 transition-colors"
+              className="min-h-[34px] min-w-[34px] flex items-center justify-center p-1.5 rounded-lg border border-surface-border bg-surface-elevated disabled:opacity-40 hover:text-content-primary hover:border-surface-borderStrong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -362,7 +522,7 @@ export default function AdvancedDataTable() {
               onClick={() => setPage(p => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
               aria-label="Go to next page"
-              className="p-1 rounded-lg border border-surface-border bg-surface-elevated disabled:opacity-40 hover:text-content-primary hover:border-surface-borderStrong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 transition-colors"
+              className="min-h-[34px] min-w-[34px] flex items-center justify-center p-1.5 rounded-lg border border-surface-border bg-surface-elevated disabled:opacity-40 hover:text-content-primary hover:border-surface-borderStrong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -370,13 +530,28 @@ export default function AdvancedDataTable() {
               onClick={() => setPage(totalPages)}
               disabled={currentPage === totalPages}
               aria-label="Go to last page"
-              className="p-1 rounded-lg border border-surface-border bg-surface-elevated disabled:opacity-40 hover:text-content-primary hover:border-surface-borderStrong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 transition-colors"
+              className="min-h-[34px] min-w-[34px] flex items-center justify-center p-1.5 rounded-lg border border-surface-border bg-surface-elevated disabled:opacity-40 hover:text-content-primary hover:border-surface-borderStrong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 transition-colors"
             >
               <ChevronsRight className="w-4 h-4" />
             </button>
           </div>
         </div>
       </div>
+
+      {activeColumnMenu && (
+        <ColumnIntelligencePopover
+          column={activeColumnMenu.column}
+          anchorRect={activeColumnMenu.anchorRect}
+          triggerElement={activeColumnMenu.triggerElement}
+          onClose={() => setActiveColumnMenu(null)}
+          columnProfile={columnProfileMap[activeColumnMenu.column]}
+          datasetInfo={datasetInfo}
+          fallbackRows={rawData?.length ? rawData : rows}
+          activeFilter={filters?.[activeColumnMenu.column]}
+          onApplyFilter={(cond) => handleApplyColumnFilter(activeColumnMenu.column, cond)}
+          onClearFilter={() => handleClearColumnFilter(activeColumnMenu.column)}
+        />
+      )}
     </div>
   );
 }

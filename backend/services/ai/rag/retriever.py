@@ -21,24 +21,43 @@ class Retriever:
         self.embedding_service = embedding_service
 
     def retrieve(
-        self, query: str, dataset_id: str, top_k: int = 5, metadata_filters: Dict[str, Any] = None
+        self,
+        query: str,
+        dataset_id: str,
+        user_id: str | None = None,
+        top_k: int = 5,
+        metadata_filters: Dict[str, Any] = None,
     ) -> List[Dict[str, Any]]:
         """
-        Perform a semantic search for the query, scoped to the specific dataset_id.
+        Perform a semantic search for the query, scoped to the specific dataset_id and user_id.
         
         Args:
             query: The user's semantic query.
             dataset_id: The unique identifier for the dataset (provides strict isolation).
+            user_id: Optional owner user ID for strict tenant isolation.
             top_k: Number of chunks to retrieve.
             metadata_filters: Optional metadata filters (future usage).
 
         Returns:
             List of chunks with their metadata.
         """
-        logger.info("Retriever: Starting semantic search for dataset_id '%s'", dataset_id)
+        logger.info(
+            "Retriever: Starting semantic search for dataset_id '%s' (user_id: '%s')",
+            dataset_id,
+            user_id,
+        )
         
-        if not self.vector_store.dataset_exists(dataset_id):
-            logger.warning("Retriever: Dataset index does not exist for dataset_id '%s'", dataset_id)
+        exists = (
+            self.vector_store.dataset_exists(dataset_id, user_id=user_id)
+            if user_id is not None
+            else self.vector_store.dataset_exists(dataset_id)
+        )
+        if not exists:
+            logger.warning(
+                "Retriever: Dataset index does not exist for dataset_id '%s' (user_id: '%s')",
+                dataset_id,
+                user_id,
+            )
             return []
 
         try:
@@ -50,13 +69,14 @@ class Retriever:
 
         try:
             # 2. Retrieve top-K chunks from the vector store
-            # Currently ChromaVectorStore search implementation doesn't expose metadata_filters,
-            # but dataset isolation is strictly enforced via dataset_id in the `search` method.
-            matches = self.vector_store.search(
-                query_embedding=query_embedding,
-                dataset_id=dataset_id,
-                top_k=top_k
-            )
+            search_kwargs: Dict[str, Any] = {
+                "query_embedding": query_embedding,
+                "dataset_id": dataset_id,
+                "top_k": top_k,
+            }
+            if user_id is not None:
+                search_kwargs["user_id"] = user_id
+            matches = self.vector_store.search(**search_kwargs)
             
             logger.info("Retriever: Found %d chunks for query.", len(matches))
             

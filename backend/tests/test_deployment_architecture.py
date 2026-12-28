@@ -34,8 +34,9 @@ def test_single_process_di_lifecycle(client):
 
     # Verify dataset exists in app.state.dataset_manager
     dm = app.state.dataset_manager
-    assert dm.exists(dataset_id)
-    df = dm.get_dataset(dataset_id)
+    user_id = "11111111-1111-1111-1111-111111111111"
+    assert dm.exists(dataset_id, user_id=user_id)
+    df = dm.get_dataset(dataset_id, user_id=user_id)
     assert df is not None
     assert len(df) == 3
 
@@ -49,8 +50,8 @@ def test_single_process_di_lifecycle(client):
     assert filter_data["row_count"] == 2  # Sales and Engineering
 
     # 3. Clean up
-    dm.delete_dataset(dataset_id)
-    assert not dm.exists(dataset_id)
+    dm.delete_dataset(dataset_id, user_id=user_id)
+    assert not dm.exists(dataset_id, user_id=user_id)
 
 
 def test_serverless_process_isolation_boundary():
@@ -63,17 +64,18 @@ def test_serverless_process_isolation_boundary():
     worker_a_manager = DatasetManager(engine=InMemoryStorageEngine())
     sample_df = pd.DataFrame({"product": ["A", "B"], "price": [10, 20]})
     dataset_id = "test-isolated-uuid-1234"
-    worker_a_manager.register_dataset(sample_df, "test.csv", dataset_id)
+    worker_user = "test-worker-user"
+    worker_a_manager.register_dataset(sample_df, "test.csv", dataset_id, user_id=worker_user)
 
-    assert worker_a_manager.exists(dataset_id)
-    assert worker_a_manager.get_dataset(dataset_id) is not None
+    assert worker_a_manager.exists(dataset_id, user_id=worker_user)
+    assert worker_a_manager.get_dataset(dataset_id, user_id=worker_user) is not None
 
     # Simulate Worker B (e.g. Lambda/Serverless Function B handling /chat)
     worker_b_manager = DatasetManager(engine=InMemoryStorageEngine())
 
     # Worker B has independent memory; the dataset must NOT be present
-    assert not worker_b_manager.exists(dataset_id)
-    assert worker_b_manager.get_dataset(dataset_id) is None
+    assert not worker_b_manager.exists(dataset_id, user_id=worker_user)
+    assert worker_b_manager.get_dataset(dataset_id, user_id=worker_user) is None
 
 
 @pytest.mark.asyncio
@@ -92,7 +94,15 @@ async def test_serverless_api_upload_statelessness():
 
 def test_canonical_backend_route_coverage():
     """Verify that backend/app.py provides complete route coverage at both root and /api prefixes."""
-    routes = {r.path for r in app.routes}
+    routes = set()
+    for r in app.routes:
+        if hasattr(r, "path"):
+            routes.add(r.path)
+        elif hasattr(r, "original_router"):
+            for sub_r in getattr(r.original_router, "routes", []):
+                if hasattr(sub_r, "path"):
+                    routes.add(sub_r.path)
+
     required_routes = [
         "/upload", "/api/upload",
         "/filter", "/api/filter",

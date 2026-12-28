@@ -39,6 +39,9 @@ except ImportError:
     )
 
 
+TEST_USER_ID = "11111111-1111-1111-1111-111111111111"
+
+
 def test_serverless_app_upload_chat_filter_lifecycle():
     """Verify that uploading via /upload makes the dataset accessible to /chat and /filter once indexed."""
     client = TestClient(serverless_app)
@@ -50,7 +53,7 @@ def test_serverless_app_upload_chat_filter_lifecycle():
     dataset_id = res_upload.json()["dataset_id"]
 
     # In TestClient, BackgroundTasks executes run_ingestion synchronously, transitioning PENDING -> READY
-    meta = default_dm.get_metadata(dataset_id)
+    meta = default_dm.get_metadata(dataset_id, user_id=TEST_USER_ID)
     assert meta is not None
     assert meta["indexing_status"] == "READY"
 
@@ -79,8 +82,8 @@ def test_serverless_indexing_lifecycle_status_enforcement():
     ds_id = "lifecycle-enforcement-id"
 
     # 1. Dataset is PENDING
-    default_dm.register_dataset(df, "items.csv", ds_id)
-    assert default_dm.get_metadata(ds_id)["indexing_status"] == "PENDING"
+    default_dm.register_dataset(df, "items.csv", ds_id, user_id=TEST_USER_ID)
+    assert default_dm.get_metadata(ds_id, user_id=TEST_USER_ID)["indexing_status"] == "PENDING"
 
     # Chat must return 409 Conflict
     res_chat_pending = client.post("/chat/", json={"question": "Cost?", "dataset_id": ds_id})
@@ -92,12 +95,12 @@ def test_serverless_indexing_lifecycle_status_enforcement():
     assert res_filter_pending.status_code == 409
 
     # 2. Dataset is PROCESSING
-    default_dm.update_indexing_status(ds_id, "PROCESSING")
+    default_dm.update_indexing_status(ds_id, "PROCESSING", user_id=TEST_USER_ID)
     res_chat_proc = client.post("/chat/", json={"question": "Cost?", "dataset_id": ds_id})
     assert res_chat_proc.status_code == 409
 
     # 3. Dataset is FAILED
-    default_dm.update_indexing_status(ds_id, "FAILED")
+    default_dm.update_indexing_status(ds_id, "FAILED", user_id=TEST_USER_ID)
     res_chat_failed = client.post("/chat/", json={"question": "Cost?", "dataset_id": ds_id})
     assert res_chat_failed.status_code == 400
     assert "failed" in res_chat_failed.json()["detail"].lower()
@@ -106,11 +109,11 @@ def test_serverless_indexing_lifecycle_status_enforcement():
     assert res_filter_failed.status_code == 400
 
     # 4. Dataset is READY
-    default_dm.update_indexing_status(ds_id, "READY")
+    default_dm.update_indexing_status(ds_id, "READY", user_id=TEST_USER_ID)
     res_filter_ready = client.post("/filter/", json={"dataset_id": ds_id, "filters": {}})
     assert res_filter_ready.status_code == 200
 
-    default_dm.delete_dataset(ds_id)
+    default_dm.delete_dataset(ds_id, user_id=TEST_USER_ID)
 
 
 def test_filter_rejects_filename_only_lookup():
@@ -127,14 +130,14 @@ def test_serverless_cross_worker_process_isolation():
     # Worker A receives upload
     worker_a_manager = DatasetManager(engine=InMemoryStorageEngine())
     df = pd.DataFrame({"a": [1, 2], "b": [3, 4]})
-    worker_a_manager.register_dataset(df, "data.csv", "worker-a-id")
+    worker_a_manager.register_dataset(df, "data.csv", "worker-a-id", user_id=TEST_USER_ID)
 
-    assert worker_a_manager.exists("worker-a-id")
+    assert worker_a_manager.exists("worker-a-id", user_id=TEST_USER_ID)
 
     # Worker B receives chat in a fresh process / lambda container
     worker_b_manager = DatasetManager(engine=InMemoryStorageEngine())
-    assert not worker_b_manager.exists("worker-a-id")
-    assert worker_b_manager.get_dataset("worker-a-id") is None
+    assert not worker_b_manager.exists("worker-a-id", user_id=TEST_USER_ID)
+    assert worker_b_manager.get_dataset("worker-a-id", user_id=TEST_USER_ID) is None
 
 
 def test_persistent_disk_storage_across_process_restart(tmp_path):
@@ -144,8 +147,8 @@ def test_persistent_disk_storage_across_process_restart(tmp_path):
     # Worker Instance 1: registers dataset and updates status to READY
     worker_1 = DatasetManager(engine=DiskStorageEngine(storage_dir=storage_dir))
     df = pd.DataFrame({"country": ["USA", "Egypt", "Germany"], "users": [500, 350, 200]})
-    dataset_id = worker_1.register_dataset(df, "users.csv", "persistent-uuid-456")
-    worker_1.update_indexing_status(dataset_id, "READY")
+    dataset_id = worker_1.register_dataset(df, "users.csv", "persistent-uuid-456", user_id=TEST_USER_ID)
+    worker_1.update_indexing_status(dataset_id, "READY", user_id=TEST_USER_ID)
 
     # Terminate / garbage collect Worker Instance 1
     del worker_1
@@ -153,21 +156,21 @@ def test_persistent_disk_storage_across_process_restart(tmp_path):
     # Worker Instance 2 (simulating cold start or process restart pointing to same storage)
     worker_2 = DatasetManager(engine=DiskStorageEngine(storage_dir=storage_dir))
 
-    assert worker_2.exists("persistent-uuid-456")
-    retrieved_df = worker_2.get_dataset("persistent-uuid-456")
+    assert worker_2.exists("persistent-uuid-456", user_id=TEST_USER_ID)
+    retrieved_df = worker_2.get_dataset("persistent-uuid-456", user_id=TEST_USER_ID)
     assert retrieved_df is not None
     assert len(retrieved_df) == 3
     assert list(retrieved_df["country"]) == ["USA", "Egypt", "Germany"]
 
-    meta = worker_2.get_metadata("persistent-uuid-456")
+    meta = worker_2.get_metadata("persistent-uuid-456", user_id=TEST_USER_ID)
     assert meta is not None
     assert meta["indexing_status"] == "READY"
     assert meta["rows"] == 3
 
     # Verify deletion and disk cleanup
-    assert worker_2.delete_dataset("persistent-uuid-456") is True
-    assert worker_2.exists("persistent-uuid-456") is False
-    assert worker_2.get_dataset("persistent-uuid-456") is None
+    assert worker_2.delete_dataset("persistent-uuid-456", user_id=TEST_USER_ID) is True
+    assert worker_2.exists("persistent-uuid-456", user_id=TEST_USER_ID) is False
+    assert worker_2.get_dataset("persistent-uuid-456", user_id=TEST_USER_ID) is None
 
 
 def test_disk_storage_engine_fails_fast_on_unwritable_path(monkeypatch, tmp_path):

@@ -5,7 +5,7 @@ Converts pandas DataFrames into semantic representations suitable for token chun
 
 from abc import ABC, abstractmethod
 import uuid
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 import pandas as pd
 
 class Document:
@@ -29,6 +29,7 @@ class DatasetDocumentLoader(BaseDocumentLoader):
         source: pd.DataFrame,
         dataset_id: str = "",
         filename: str = "dataset",
+        user_id: Optional[str] = None,
         **kwargs: Any
     ) -> List[Document]:
         """Convert a DataFrame into a Document containing column schemas and rows.
@@ -37,6 +38,7 @@ class DatasetDocumentLoader(BaseDocumentLoader):
             source: The pandas DataFrame.
             dataset_id: Unique identifier for the dataset.
             filename: Original dataset filename.
+            user_id: Optional user identifier for tenant isolation.
 
         Returns:
             List containing a Document object representation of the dataset.
@@ -48,6 +50,8 @@ class DatasetDocumentLoader(BaseDocumentLoader):
         rows, cols = source.shape
         columns = [str(c) for c in source.columns]
         
+        effective_user_id = user_id or kwargs.get("user_id")
+
         metadata = {
             "dataset_id": doc_id,
             "filename": filename,
@@ -57,6 +61,8 @@ class DatasetDocumentLoader(BaseDocumentLoader):
             "sheet_name": kwargs.get("sheet_name", "Sheet1"),
             "df": source
         }
+        if effective_user_id is not None:
+            metadata["user_id"] = str(effective_user_id)
 
         content = (
             f"Dataset: '{filename}' (ID: {doc_id})\n"

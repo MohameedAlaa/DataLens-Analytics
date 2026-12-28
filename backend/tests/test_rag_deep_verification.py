@@ -140,7 +140,13 @@ async def test_idempotency_and_duplicate_prevention(client, mock_llm_service):
     import pandas as pd
     
     df = pd.read_csv(io.BytesIO(csv_content.encode()))
-    ingestion_pipeline.run_ingestion(dataset_id, df, "dup.csv", app.state.dataset_manager)
+    ingestion_pipeline.run_ingestion(
+        dataset_id,
+        df,
+        "dup.csv",
+        app.state.dataset_manager,
+        user_id="11111111-1111-1111-1111-111111111111",
+    )
     count_2 = store.count_vectors(dataset_id)
     
     assert count_1 == count_2  # Vector count should not increase
@@ -185,5 +191,6 @@ async def test_failure_injection_during_ingestion(client, monkeypatch):
     
     # Verify state is FAILED
     dm = app.state.dataset_manager
-    meta = dm.get_metadata(dataset_id)
+    meta = dm.get_metadata(dataset_id, user_id="11111111-1111-1111-1111-111111111111")
+    assert meta is not None
     assert meta["indexing_status"] == "FAILED"

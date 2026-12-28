@@ -5,6 +5,8 @@ precomputed options, category search and /filter must agree on a single
 combined entry and return every record the label represents.
 """
 
+from contextlib import contextmanager
+
 import pandas as pd
 import pytest
 
@@ -12,6 +14,7 @@ from app import app
 from api_helpers import compute_filter_options, filter_dataframe, search_category_values
 
 DATASET_ID = "mixed-type-dataset"
+TEST_USER_ID = "11111111-1111-1111-1111-111111111111"
 
 
 def _mixed_df() -> pd.DataFrame:
@@ -36,15 +39,15 @@ def mixed_dataset(monkeypatch):
     df = _mixed_df()
     manager = app.state.dataset_manager
     placeholder = pd.DataFrame({"id": [1]})
-    manager.register_dataset(df=placeholder, filename="mixed.csv", dataset_id=DATASET_ID)
-    manager.update_indexing_status(DATASET_ID, "READY")
+    manager.register_dataset(df=placeholder, filename="mixed.csv", dataset_id=DATASET_ID, user_id=TEST_USER_ID)
+    manager.update_indexing_status(DATASET_ID, "READY", user_id=TEST_USER_ID)
 
     original = manager.get_dataset
 
-    def _get_dataset(dataset_id):
+    def _get_dataset(dataset_id, *args, **kwargs):
         if dataset_id == DATASET_ID:
             return df.copy()
-        return original(dataset_id)
+        return original(dataset_id, *args, **kwargs)
 
     monkeypatch.setattr(manager, "get_dataset", _get_dataset)
     return df
@@ -149,9 +152,9 @@ def test_excel_mixed_type_persistence_with_disk_storage(tmp_path):
     manager = DatasetManager(engine=disk_engine)
 
     # Without the DiskStorageEngine fix, registering df with mixed object types fails
-    manager.register_dataset(df=df, filename="mixed.xlsx", dataset_id="disk-mixed")
+    manager.register_dataset(df=df, filename="mixed.xlsx", dataset_id="disk-mixed", user_id=TEST_USER_ID)
 
-    loaded = manager.get_dataset("disk-mixed")
+    loaded = manager.get_dataset("disk-mixed", user_id=TEST_USER_ID)
     assert loaded is not None
     # Code values converted cleanly to string/None
     codes = loaded["code"].tolist()
@@ -161,37 +164,72 @@ def test_excel_mixed_type_persistence_with_disk_storage(tmp_path):
     assert pd.isna(codes[3])
 
 
-def test_excel_upload_with_disk_storage_end_to_end(client, tmp_path, monkeypatch):
+@contextmanager
+def _override_app_state_dataset_manager(manager):
+    """Safely replace app.state.dataset_manager and restore original state in finally.
+
+    Avoids pytest.MonkeyPatch.setattr(app.state, ...) incompatibilities with Starlette
+    State.__getattr__/__delattr__ across pytest >= 9.2 and Starlette >= 1.10.
+    """
+    sentinel = object()
+    original = app.state._state.get("dataset_manager", sentinel)
+    app.state.dataset_manager = manager
+    try:
+        yield
+    finally:
+        if original is sentinel:
+            app.state._state.pop("dataset_manager", None)
+        else:
+            app.state.dataset_manager = original
+
+
+def test_excel_upload_with_disk_storage_end_to_end(client, tmp_path):
     from dataset_manager import DatasetManager, DiskStorageEngine
     disk_engine = DiskStorageEngine(storage_dir=str(tmp_path))
     disk_manager = DatasetManager(engine=disk_engine)
-    monkeypatch.setattr(app.state, "dataset_manager", disk_manager)
 
-    excel_bytes = _make_mixed_excel()
-    resp = client.post(
-        "/upload",
-        files={"file": ("mixed.xlsx", excel_bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
-    )
-    assert resp.status_code == 200
-    dataset_id = resp.json()["dataset_id"]
+    with _override_app_state_dataset_manager(disk_manager):
+        excel_bytes = _make_mixed_excel()
+        resp = client.post(
+            "/upload",
+            files={"file": ("mixed.xlsx", excel_bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+        )
+        assert resp.status_code == 200
+        dataset_id = resp.json()["dataset_id"]
 
-    disk_manager.update_indexing_status(dataset_id, "READY")
+        disk_manager.update_indexing_status(dataset_id, "READY", user_id=TEST_USER_ID)
 
-    # Search finds the combined entry (row 1 numeric 1 and row 2 string "1")
-    search_resp = client.get(
-        "/api/categories",
-        params={"dataset_id": dataset_id, "column": "code", "query": "1"},
-    )
-    assert search_resp.status_code == 200
-    assert search_resp.json()["values"] == [{"value": "1", "count": 2}]
+        # Search finds the combined entry (row 1 numeric 1 and row 2 string "1")
+        search_resp = client.get(
+            "/api/categories",
+            params={"dataset_id": dataset_id, "column": "code", "query": "1"},
+        )
+        assert search_resp.status_code == 200
+        assert search_resp.json()["values"] == [{"value": "1", "count": 2}]
 
-    # Filter matches both numeric and string rows
-    filter_resp = client.post(
-        "/filter",
-        json={"dataset_id": dataset_id, "filters": {"code": ["1"]}},
-    )
-    assert filter_resp.status_code == 200
-    assert filter_resp.json()["row_count"] == 2
+        # Filter matches both numeric and string rows
+        filter_resp = client.post(
+            "/filter",
+            json={"dataset_id": dataset_id, "filters": {"code": ["1"]}},
+        )
+        assert filter_resp.status_code == 200
+        assert filter_resp.json()["row_count"] == 2
+
+
+def test_app_state_dataset_manager_override_restores_on_exception(tmp_path):
+    """Verify Starlette app.state.dataset_manager is always restored when an assertion/exception occurs."""
+    from dataset_manager import DatasetManager, DiskStorageEngine
+
+    original = app.state.dataset_manager
+    disk_manager = DatasetManager(engine=DiskStorageEngine(storage_dir=str(tmp_path)))
+
+    with pytest.raises(AssertionError, match="simulated failure"):
+        with _override_app_state_dataset_manager(disk_manager):
+            assert app.state.dataset_manager is disk_manager
+            raise AssertionError("simulated failure")
+
+    assert "dataset_manager" in app.state._state
+    assert app.state.dataset_manager is original
 
 
 def test_unrelated_filesystem_error_does_not_trigger_mixed_type_fallback(tmp_path, monkeypatch):
@@ -216,7 +254,7 @@ def test_unrelated_filesystem_error_does_not_trigger_mixed_type_fallback(tmp_pat
     monkeypatch.setattr(pd.Series, "map", tracking_map)
 
     with pytest.raises(OSError, match="Disk quota exceeded"):
-        engine.store("err-dataset", df, {"filename": "test.csv"})
+        engine.store("err-dataset", df, {"filename": "test.csv"}, user_id=TEST_USER_ID)
 
     assert fallback_called is False, "Mixed-type fallback should not be triggered on OSError"
 
@@ -237,13 +275,14 @@ def test_failed_serialization_leaves_no_orphaned_files(tmp_path, monkeypatch):
     monkeypatch.setattr(pd.DataFrame, "to_parquet", fatal_arrow_error)
 
     with pytest.raises(pa.ArrowInvalid, match="Fatal serialization error"):
-        engine.store("fatal-dataset", df, {"filename": "test.csv"})
+        engine.store("fatal-dataset", df, {"filename": "test.csv"}, user_id=TEST_USER_ID)
 
-    # Check directory contents: no .parquet, .meta.json, or .tmp_* files
-    remaining_files = list(tmp_path.iterdir())
+    # Check tenant directory contents: no .parquet, .meta.json, or .tmp_* files
+    user_dir = tmp_path / TEST_USER_ID
+    remaining_files = list(user_dir.iterdir()) if user_dir.exists() else []
     assert remaining_files == [], f"Expected clean storage directory, but found: {remaining_files}"
-    assert engine.exists("fatal-dataset") is False
-    assert engine.list_ids() == []
+    assert engine.exists("fatal-dataset", user_id=TEST_USER_ID) is False
+    assert engine.list_ids(user_id=TEST_USER_ID) == []
 
 
 def test_failed_overwrite_preserves_existing_valid_dataset(tmp_path, monkeypatch):
@@ -254,10 +293,10 @@ def test_failed_overwrite_preserves_existing_valid_dataset(tmp_path, monkeypatch
     original_meta = {"dataset_id": "ds_persist", "rows": 2, "version": 1}
 
     # Store initial valid dataset
-    engine.store("ds_persist", original_df, original_meta)
-    assert engine.exists("ds_persist") is True
-    pd.testing.assert_frame_equal(engine.get("ds_persist"), original_df)
-    assert engine.get_metadata("ds_persist")["version"] == 1
+    engine.store("ds_persist", original_df, original_meta, user_id=TEST_USER_ID)
+    assert engine.exists("ds_persist", user_id=TEST_USER_ID) is True
+    pd.testing.assert_frame_equal(engine.get("ds_persist", user_id=TEST_USER_ID), original_df)
+    assert engine.get_metadata("ds_persist", user_id=TEST_USER_ID)["version"] == 1
 
     # Now attempt an update that fails during Parquet write
     replacement_df = pd.DataFrame({"id": [9, 10], "val": ["X", "Y"]})
@@ -273,12 +312,12 @@ def test_failed_overwrite_preserves_existing_valid_dataset(tmp_path, monkeypatch
     monkeypatch.setattr(pd.DataFrame, "to_parquet", failing_to_parquet)
 
     with pytest.raises(pa.ArrowInvalid):
-        engine.store("ds_persist", replacement_df, replacement_meta)
+        engine.store("ds_persist", replacement_df, replacement_meta, user_id=TEST_USER_ID)
 
     # Existing dataset must be preserved without corruption or data loss
-    assert engine.exists("ds_persist") is True
-    pd.testing.assert_frame_equal(engine.get("ds_persist"), original_df)
-    assert engine.get_metadata("ds_persist")["version"] == 1
+    assert engine.exists("ds_persist", user_id=TEST_USER_ID) is True
+    pd.testing.assert_frame_equal(engine.get("ds_persist", user_id=TEST_USER_ID), original_df)
+    assert engine.get_metadata("ds_persist", user_id=TEST_USER_ID)["version"] == 1
 
 
 
@@ -289,15 +328,15 @@ def test_metadata_and_parquet_atomic_consistency(tmp_path):
     df = pd.DataFrame({"id": [1, 2], "score": [10.5, 20.0]})
     meta = {"dataset_id": "atomic_ds", "indexing_status": "READY"}
 
-    engine.store("atomic_ds", df, meta)
+    engine.store("atomic_ds", df, meta, user_id=TEST_USER_ID)
 
-    df_path = engine._df_path("atomic_ds")
-    meta_path = engine._meta_path("atomic_ds")
+    df_path = engine._df_path("atomic_ds", user_id=TEST_USER_ID)
+    meta_path = engine._meta_path("atomic_ds", user_id=TEST_USER_ID)
     assert df_path.is_file()
     assert meta_path.is_file()
-    assert engine.exists("atomic_ds") is True
-    assert engine.get("atomic_ds").shape == (2, 2)
-    assert engine.get_metadata("atomic_ds")["indexing_status"] == "READY"
+    assert engine.exists("atomic_ds", user_id=TEST_USER_ID) is True
+    assert engine.get("atomic_ds", user_id=TEST_USER_ID).shape == (2, 2)
+    assert engine.get_metadata("atomic_ds", user_id=TEST_USER_ID)["indexing_status"] == "READY"
 
 
 def test_second_replace_failure_on_new_dataset_leaves_no_orphaned_parquet(tmp_path, monkeypatch):
@@ -308,7 +347,7 @@ def test_second_replace_failure_on_new_dataset_leaves_no_orphaned_parquet(tmp_pa
     df = pd.DataFrame({"id": [1, 2], "val": ["A", "B"]})
     meta = {"dataset_id": "new_ds", "rows": 2}
 
-    meta_target = str(engine._meta_path("new_ds"))
+    meta_target = str(engine._meta_path("new_ds", user_id=TEST_USER_ID))
     original_replace = os.replace
 
     def fail_on_meta_replace(src, dst, *args, **kwargs):
@@ -319,12 +358,13 @@ def test_second_replace_failure_on_new_dataset_leaves_no_orphaned_parquet(tmp_pa
     monkeypatch.setattr(os, "replace", fail_on_meta_replace)
 
     with pytest.raises(OSError, match="Injected disk failure during metadata os.replace"):
-        engine.store("new_ds", df, meta)
+        engine.store("new_ds", df, meta, user_id=TEST_USER_ID)
 
     # Verify no orphaned Parquet or metadata file exists
-    assert engine.exists("new_ds") is False
-    assert engine.list_ids() == []
-    remaining = [p.name for p in tmp_path.iterdir()]
+    assert engine.exists("new_ds", user_id=TEST_USER_ID) is False
+    assert engine.list_ids(user_id=TEST_USER_ID) == []
+    user_dir = tmp_path / TEST_USER_ID
+    remaining = [p.name for p in user_dir.iterdir()] if user_dir.exists() else []
     assert remaining == [], f"Expected 0 leftover files, found: {remaining}"
 
 
@@ -337,14 +377,14 @@ def test_second_replace_failure_on_update_rolls_back_to_original_valid_dataset(t
     v1_meta = {"dataset_id": "update_ds", "version": 1}
 
     # Store initial valid dataset
-    engine.store("update_ds", v1_df, v1_meta)
-    assert engine.exists("update_ds") is True
-    pd.testing.assert_frame_equal(engine.get("update_ds"), v1_df)
+    engine.store("update_ds", v1_df, v1_meta, user_id=TEST_USER_ID)
+    assert engine.exists("update_ds", user_id=TEST_USER_ID) is True
+    pd.testing.assert_frame_equal(engine.get("update_ds", user_id=TEST_USER_ID), v1_df)
 
     v2_df = pd.DataFrame({"id": [10, 20], "val": ["V2_X", "V2_Y"]})
     v2_meta = {"dataset_id": "update_ds", "version": 2}
 
-    meta_target = str(engine._meta_path("update_ds"))
+    meta_target = str(engine._meta_path("update_ds", user_id=TEST_USER_ID))
     original_replace = os.replace
 
     def fail_on_meta_replace(src, dst, *args, **kwargs):
@@ -355,15 +395,16 @@ def test_second_replace_failure_on_update_rolls_back_to_original_valid_dataset(t
     monkeypatch.setattr(os, "replace", fail_on_meta_replace)
 
     with pytest.raises(OSError, match="Injected disk failure during metadata os.replace on update"):
-        engine.store("update_ds", v2_df, v2_meta)
+        engine.store("update_ds", v2_df, v2_meta, user_id=TEST_USER_ID)
 
     # Verify full rollback to v1: both Parquet and metadata match v1
-    assert engine.exists("update_ds") is True
-    pd.testing.assert_frame_equal(engine.get("update_ds"), v1_df)
-    assert engine.get_metadata("update_ds")["version"] == 1
+    assert engine.exists("update_ds", user_id=TEST_USER_ID) is True
+    pd.testing.assert_frame_equal(engine.get("update_ds", user_id=TEST_USER_ID), v1_df)
+    assert engine.get_metadata("update_ds", user_id=TEST_USER_ID)["version"] == 1
 
     # Verify no leftover tmp or bak files
-    temp_or_bak = [p.name for p in tmp_path.iterdir() if ".tmp_" in p.name or ".bak_" in p.name]
+    user_dir = tmp_path / TEST_USER_ID
+    temp_or_bak = [p.name for p in user_dir.iterdir() if ".tmp_" in p.name or ".bak_" in p.name]
     assert temp_or_bak == [], f"Leftover tmp/bak files: {temp_or_bak}"
 
 
@@ -375,13 +416,13 @@ def test_metadata_replace_fails_and_meta_rollback_fails_parquet_is_still_restore
     v1_df = pd.DataFrame({"id": [1, 2], "val": ["V1_A", "V1_B"]})
     v1_meta = {"dataset_id": "indep_ds", "version": 1}
 
-    engine.store("indep_ds", v1_df, v1_meta)
-    assert engine.exists("indep_ds") is True
+    engine.store("indep_ds", v1_df, v1_meta, user_id=TEST_USER_ID)
+    assert engine.exists("indep_ds", user_id=TEST_USER_ID) is True
 
     v2_df = pd.DataFrame({"id": [10, 20], "val": ["V2_X", "V2_Y"]})
     v2_meta = {"dataset_id": "indep_ds", "version": 2}
 
-    meta_target = str(engine._meta_path("indep_ds"))
+    meta_target = str(engine._meta_path("indep_ds", user_id=TEST_USER_ID))
     original_replace = os.replace
 
     def failing_replace(src, dst, *args, **kwargs):
@@ -396,15 +437,16 @@ def test_metadata_replace_fails_and_meta_rollback_fails_parquet_is_still_restore
     monkeypatch.setattr(os, "replace", failing_replace)
 
     with pytest.raises(OSError, match="Injected failure during metadata commit"):
-        engine.store("indep_ds", v2_df, v2_meta)
+        engine.store("indep_ds", v2_df, v2_meta, user_id=TEST_USER_ID)
 
     # Even though metadata rollback failed, Parquet rollback must have executed independently
-    restored_df = engine.get("indep_ds")
+    restored_df = engine.get("indep_ds", user_id=TEST_USER_ID)
     assert restored_df is not None
     pd.testing.assert_frame_equal(restored_df, v1_df)
 
     # The metadata backup file must NOT be deleted by cleanup, preserving recovery data
-    meta_backups = [p for p in tmp_path.iterdir() if "indep_ds" in p.name and ".bak_" in p.name and "meta" in p.name]
+    user_dir = tmp_path / TEST_USER_ID
+    meta_backups = [p for p in user_dir.iterdir() if "indep_ds" in p.name and ".bak_" in p.name and "meta" in p.name]
     assert len(meta_backups) == 1, f"Expected metadata backup to be preserved, found: {meta_backups}"
 
 
@@ -417,13 +459,13 @@ def test_rollback_failure_preserves_surviving_backups_without_deletion(tmp_path,
     v1_df = pd.DataFrame({"id": [1, 2], "val": ["V1_A", "V1_B"]})
     v1_meta = {"dataset_id": "surv_ds", "version": 1}
 
-    engine.store("surv_ds", v1_df, v1_meta)
+    engine.store("surv_ds", v1_df, v1_meta, user_id=TEST_USER_ID)
 
     v2_df = pd.DataFrame({"id": [10, 20], "val": ["V2_X", "V2_Y"]})
     v2_meta = {"dataset_id": "surv_ds", "version": 2}
 
-    df_target = str(engine._df_path("surv_ds"))
-    meta_target = str(engine._meta_path("surv_ds"))
+    df_target = str(engine._df_path("surv_ds", user_id=TEST_USER_ID))
+    meta_target = str(engine._meta_path("surv_ds", user_id=TEST_USER_ID))
     original_replace = os.replace
 
     def failing_replace(src, dst, *args, **kwargs):
@@ -439,10 +481,11 @@ def test_rollback_failure_preserves_surviving_backups_without_deletion(tmp_path,
 
     with caplog.at_level(logging.CRITICAL):
         with pytest.raises(OSError, match="Injected failure during metadata commit"):
-            engine.store("surv_ds", v2_df, v2_meta)
+            engine.store("surv_ds", v2_df, v2_meta, user_id=TEST_USER_ID)
 
     # Parquet backup MUST NOT be unlinked by cleanup
-    parquet_backups = [p for p in tmp_path.iterdir() if "surv_ds" in p.name and ".bak_" in p.name and "parquet" in p.name]
+    user_dir = tmp_path / TEST_USER_ID
+    parquet_backups = [p for p in user_dir.iterdir() if "surv_ds" in p.name and ".bak_" in p.name and "parquet" in p.name]
     assert len(parquet_backups) == 1, f"Expected Parquet backup to be preserved, found: {parquet_backups}"
     # Verify critical log was recorded
     critical_logs = [r for r in caplog.records if r.levelno >= logging.CRITICAL]
@@ -457,7 +500,7 @@ def test_failure_during_metadata_backup_restores_parquet_backup(tmp_path, monkey
     v1_df = pd.DataFrame({"id": [1, 2], "val": ["V1_A", "V1_B"]})
     v1_meta = {"dataset_id": "pre_meta_ds", "version": 1}
 
-    engine.store("pre_meta_ds", v1_df, v1_meta)
+    engine.store("pre_meta_ds", v1_df, v1_meta, user_id=TEST_USER_ID)
 
     v2_df = pd.DataFrame({"id": [10, 20], "val": ["V2_X", "V2_Y"]})
     v2_meta = {"dataset_id": "pre_meta_ds", "version": 2}
@@ -473,12 +516,12 @@ def test_failure_during_metadata_backup_restores_parquet_backup(tmp_path, monkey
     monkeypatch.setattr(os, "replace", fail_on_backup_meta)
 
     with pytest.raises(OSError, match="Injected failure creating metadata backup"):
-        engine.store("pre_meta_ds", v2_df, v2_meta)
+        engine.store("pre_meta_ds", v2_df, v2_meta, user_id=TEST_USER_ID)
 
     # Parquet file must be restored back to destination
-    assert engine.exists("pre_meta_ds") is True
-    pd.testing.assert_frame_equal(engine.get("pre_meta_ds"), v1_df)
-    assert engine.get_metadata("pre_meta_ds")["version"] == 1
+    assert engine.exists("pre_meta_ds", user_id=TEST_USER_ID) is True
+    pd.testing.assert_frame_equal(engine.get("pre_meta_ds", user_id=TEST_USER_ID), v1_df)
+    assert engine.get_metadata("pre_meta_ds", user_id=TEST_USER_ID)["version"] == 1
 
 
 def test_list_ids_excludes_temporary_and_backup_files(tmp_path):
@@ -489,20 +532,22 @@ def test_list_ids_excludes_temporary_and_backup_files(tmp_path):
     # 1. Valid dataset: both parquet and meta exist
     valid_df = pd.DataFrame({"id": [1]})
     valid_meta = {"dataset_id": "valid_ds"}
-    engine.store("valid_ds", valid_df, valid_meta)
+    engine.store("valid_ds", valid_df, valid_meta, user_id=TEST_USER_ID)
+
+    user_dir = engine.storage_dir / TEST_USER_ID
 
     # 2. Incomplete dataset: parquet exists, but no meta.json
-    orphan_df_path = engine.storage_dir / "orphan_ds.parquet"
+    orphan_df_path = user_dir / "orphan_ds.parquet"
     valid_df.to_parquet(orphan_df_path, index=False)
 
     # 3. Stranded temporary files
-    (engine.storage_dir / "valid_ds.parquet.tmp_12345").touch()
-    (engine.storage_dir / "stranded.tmp_12345.parquet").touch()
+    (user_dir / "valid_ds.parquet.tmp_12345").touch()
+    (user_dir / "stranded.tmp_12345.parquet").touch()
 
     # 4. Stranded backup files
-    (engine.storage_dir / "valid_ds.parquet.bak_12345").touch()
-    (engine.storage_dir / "stranded.bak_12345.parquet").touch()
+    (user_dir / "valid_ds.parquet.bak_12345").touch()
+    (user_dir / "stranded.bak_12345.parquet").touch()
 
     # list_ids() must ONLY return valid datasets with both parquet and metadata
-    active_ids = engine.list_ids()
+    active_ids = engine.list_ids(user_id=TEST_USER_ID)
     assert active_ids == ["valid_ds"], f"Expected only ['valid_ds'], found: {active_ids}"

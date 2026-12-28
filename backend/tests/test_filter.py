@@ -310,3 +310,54 @@ def test_literal_strings_preserved_vs_missing_values(client):
     assert rows[1]["tag"] == "Regular"
     assert rows[1]["code"] == "OK"
 
+
+
+def test_filter_tukey_outliers_outside_predicate(client):
+    """Test filtering records outside Tukey fences via 'outside' predicate (WP 6.3 / DL-GAP-02)."""
+    # Lower fence = 10, Upper fence = 45
+    # Strict inequality: value < 10 or value > 45
+    # Values 10 and 45 (exact fence boundaries) must NOT be returned as outliers
+    sample_data = [
+        {"id": 1, "val": -10, "status": "active"},   # Outlier (< 10)
+        {"id": 2, "val": 10, "status": "active"},    # Boundary (NOT outlier)
+        {"id": 3, "val": 20, "status": "active"},    # Inside (NOT outlier)
+        {"id": 4, "val": 25, "status": "inactive"},  # Inside (NOT outlier)
+        {"id": 5, "val": 30, "status": "active"},    # Inside (NOT outlier)
+        {"id": 6, "val": 45, "status": "active"},    # Boundary (NOT outlier)
+        {"id": 7, "val": 100, "status": "active"},   # Outlier (> 45)
+        {"id": 8, "val": None, "status": "active"},  # Null (NOT outlier)
+    ]
+
+    # Test "outside" key
+    filter_req = {
+        "data": sample_data,
+        "filters": {"val": {"outside": [10, 45]}},
+    }
+    res = client.post("/filter", json=filter_req)
+    assert res.status_code == 200
+    rows = res.json()["filtered_data"]
+    assert len(rows) == 2
+    assert [r["id"] for r in rows] == [1, 7]
+
+    # Test "outliers" alias key
+    filter_req_alias = {
+        "data": sample_data,
+        "filters": {"val": {"outliers": [10, 45]}},
+    }
+    res_alias = client.post("/filter", json=filter_req_alias)
+    assert res_alias.status_code == 200
+    assert len(res_alias.json()["filtered_data"]) == 2
+
+    # Test co-existing with unrelated filter on 'status'
+    filter_req_multi = {
+        "data": sample_data,
+        "filters": {
+            "val": {"outside": [10, 45]},
+            "status": ["active"],
+        },
+    }
+    res_multi = client.post("/filter", json=filter_req_multi)
+    assert res_multi.status_code == 200
+    multi_rows = res_multi.json()["filtered_data"]
+    assert len(multi_rows) == 2
+    assert [r["id"] for r in multi_rows] == [1, 7]

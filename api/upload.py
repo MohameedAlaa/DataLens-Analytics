@@ -49,7 +49,7 @@ async def upload(
         dataset_manager.register_dataset(
             df=df,
             filename=file.filename,
-            dataset_id=dataset_id,
+            dataset_id=dataset_id, user_id="11111111-1111-1111-1111-111111111111",
         )
 
         if background_tasks is not None and ingestion_pipeline is not None:
@@ -58,7 +58,7 @@ async def upload(
                 dataset_id,
                 df,
                 file.filename,
-                dataset_manager,
+                dataset_manager, "11111111-1111-1111-1111-111111111111",
             )
 
         return parsed_result

@@ -6,7 +6,7 @@ Designed behind an abstract interface for future swap-out (e.g., Qdrant).
 
 from abc import ABC, abstractmethod
 import logging
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 import os
 import threading
 
@@ -25,30 +25,32 @@ class BaseVectorStore(ABC):
     """Abstract interface for a vector database."""
 
     @abstractmethod
-    def add_chunks(self, chunks: List[Chunk], embeddings: List[List[float]]) -> None:
-        """Insert chunks and their vector embeddings into the database."""
+    def add_chunks(
+        self, chunks: List[Chunk], embeddings: List[List[float]], user_id: Optional[str] = None
+    ) -> None:
+        """Insert chunks and their vector embeddings into the database, tagged with user_id."""
         pass
 
     @abstractmethod
     def search(
-        self, query_embedding: List[float], dataset_id: str, top_k: int = 5
+        self, query_embedding: List[float], dataset_id: str, user_id: Optional[str] = None, top_k: int = 5
     ) -> List[Dict[str, Any]]:
-        """Search the database for similar chunks, scoped by dataset_id."""
+        """Search the database for similar chunks, scoped by dataset_id and user_id."""
         pass
 
     @abstractmethod
-    def delete_dataset(self, dataset_id: str) -> bool:
-        """Delete all chunks associated with a dataset_id."""
+    def delete_dataset(self, dataset_id: str, user_id: Optional[str] = None) -> bool:
+        """Delete all chunks associated with a dataset_id (scoped to user_id if provided)."""
         pass
 
     @abstractmethod
-    def count_vectors(self, dataset_id: str) -> int:
-        """Count the number of chunks for a dataset_id."""
+    def count_vectors(self, dataset_id: str, user_id: Optional[str] = None) -> int:
+        """Count the number of chunks for a dataset_id (scoped to user_id if provided)."""
         pass
 
     @abstractmethod
-    def dataset_exists(self, dataset_id: str) -> bool:
-        """Check if any chunks exist for a dataset_id."""
+    def dataset_exists(self, dataset_id: str, user_id: Optional[str] = None) -> bool:
+        """Check if any chunks exist for a dataset_id (scoped to user_id if provided)."""
         pass
 
 
@@ -78,7 +80,9 @@ class ChromaVectorStore(BaseVectorStore):
         self.collection = self.client.get_or_create_collection(name=collection_name)
         logger.info("ChromaVectorStore initialized at '%s' with collection '%s'", persist_directory, collection_name)
 
-    def add_chunks(self, chunks: List[Chunk], embeddings: List[List[float]]) -> None:
+    def add_chunks(
+        self, chunks: List[Chunk], embeddings: List[List[float]], user_id: Optional[str] = None
+    ) -> None:
         if not chunks or not embeddings:
             return
         
@@ -99,6 +103,8 @@ class ChromaVectorStore(BaseVectorStore):
                     clean_meta[k] = ", ".join([str(item) for item in v])
                 else:
                     clean_meta[k] = str(v)
+            if user_id is not None:
+                clean_meta["user_id"] = str(user_id)
             metadatas.append(clean_meta)
 
         with self._lock:
@@ -156,13 +162,19 @@ class ChromaVectorStore(BaseVectorStore):
             logger.info("Inserted %d chunks into ChromaDB.", len(chunks))
 
     def search(
-        self, query_embedding: List[float], dataset_id: str, top_k: int = 5
+        self, query_embedding: List[float], dataset_id: str, user_id: Optional[str] = None, top_k: int = 5
     ) -> List[Dict[str, Any]]:
+        where_filter: Dict[str, Any]
+        if user_id is not None:
+            where_filter = {"$and": [{"dataset_id": dataset_id}, {"user_id": str(user_id)}]}
+        else:
+            where_filter = {"dataset_id": dataset_id}
+
         try:
             results = self.collection.query(
                 query_embeddings=[query_embedding],
                 n_results=top_k,
-                where={"dataset_id": dataset_id}
+                where=where_filter,
             )
         except Exception as e:
             if "dimension" in str(e).lower():
@@ -185,19 +197,31 @@ class ChromaVectorStore(BaseVectorStore):
                 })
         return matches
 
-    def delete_dataset(self, dataset_id: str) -> bool:
+    def delete_dataset(self, dataset_id: str, user_id: Optional[str] = None) -> bool:
+        where_filter: Dict[str, Any]
+        if user_id is not None:
+            where_filter = {"$and": [{"dataset_id": dataset_id}, {"user_id": str(user_id)}]}
+        else:
+            where_filter = {"dataset_id": dataset_id}
+
         with self._lock:
             try:
-                self.collection.delete(where={"dataset_id": dataset_id})
-                logger.info("Deleted chunks for dataset_id '%s' from ChromaDB.", dataset_id)
+                self.collection.delete(where=where_filter)
+                logger.info("Deleted chunks for dataset_id '%s' (user: %s) from ChromaDB.", dataset_id, user_id)
                 return True
             except Exception as e:
                 logger.error("Failed to delete dataset_id '%s' from ChromaDB: %s", dataset_id, e)
                 return False
 
-    def count_vectors(self, dataset_id: str) -> int:
+    def count_vectors(self, dataset_id: str, user_id: Optional[str] = None) -> int:
+        where_filter: Dict[str, Any]
+        if user_id is not None:
+            where_filter = {"$and": [{"dataset_id": dataset_id}, {"user_id": str(user_id)}]}
+        else:
+            where_filter = {"dataset_id": dataset_id}
+
         try:
-            results = self.collection.get(where={"dataset_id": dataset_id}, include=[])
+            results = self.collection.get(where=where_filter, include=[])
             if results and "ids" in results:
                 return len(results["ids"])
             return 0
@@ -205,8 +229,8 @@ class ChromaVectorStore(BaseVectorStore):
             logger.error("Failed to count vectors for dataset_id '%s': %s", dataset_id, e)
             return 0
 
-    def dataset_exists(self, dataset_id: str) -> bool:
-        return self.count_vectors(dataset_id) > 0
+    def dataset_exists(self, dataset_id: str, user_id: Optional[str] = None) -> bool:
+        return self.count_vectors(dataset_id, user_id=user_id) > 0
 
 
 _global_vector_store = None

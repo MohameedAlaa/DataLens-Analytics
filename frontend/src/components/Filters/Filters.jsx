@@ -228,15 +228,78 @@ export default function Filters() {
     await resetFilters();
   }, [getInitialFilters, resetFilters, resetCategorySearches]);
 
-  // Sync if external filters transitioned from non-empty to empty
+  // Sync if external filters changed, selectively reconciling only externally modified columns
   const prevFiltersRef = useRef(filters);
+  const isSelfDispatchRef = useRef(false);
+
   useEffect(() => {
-    if (datasetInfo && Object.keys(prevFiltersRef.current || {}).length > 0 && Object.keys(filters || {}).length === 0) {
+    if (!datasetInfo) return;
+    const prev = prevFiltersRef.current || {};
+    const curr = filters || {};
+
+    // 1. If external filters transitioned to empty, reset all localFilters
+    if (Object.keys(prev).length > 0 && Object.keys(curr).length === 0) {
       resetCategorySearches();
       setLocalFilters(getInitialFilters());
+      prevFiltersRef.current = curr;
+      return;
     }
-    prevFiltersRef.current = filters;
-  }, [filters, datasetInfo, getInitialFilters, resetCategorySearches]);
+
+    // 2. If change was self-dispatched from this component's debounce, clear flag and record
+    if (isSelfDispatchRef.current) {
+      isSelfDispatchRef.current = false;
+      prevFiltersRef.current = curr;
+      return;
+    }
+
+    // 3. Selective reconciliation: identify columns that changed externally
+    const allCols = new Set([...Object.keys(prev), ...Object.keys(curr)]);
+    const changedExternally = [];
+    allCols.forEach((col) => {
+      const prevVal = JSON.stringify(prev[col]);
+      const currVal = JSON.stringify(curr[col]);
+      if (prevVal !== currVal) {
+        changedExternally.push(col);
+      }
+    });
+
+    if (changedExternally.length > 0) {
+      setLocalFilters((prevLocal) => {
+        const nextLocal = { ...prevLocal };
+        changedExternally.forEach((col) => {
+          const isCat = datasetInfo?.categorical_columns?.includes(col);
+          const isNum = datasetInfo?.numeric_columns?.includes(col);
+          const isDate = datasetInfo?.date_columns?.includes(col);
+
+          if (!Object.prototype.hasOwnProperty.call(curr, col) || curr[col] === undefined) {
+            // Column was removed externally
+            if (isCat) {
+              nextLocal[col] = [];
+            } else if (isNum) {
+              const bounds = getNumericBounds(col);
+              nextLocal[col] = { range: bounds ? [String(bounds[0]), String(bounds[1])] : ['', ''] };
+            } else if (isDate) {
+              nextLocal[col] = { range: ['', ''] };
+            } else {
+              delete nextLocal[col];
+            }
+          } else {
+            // Column was updated externally (e.g. category array reduced)
+            if (isCat && Array.isArray(curr[col])) {
+              nextLocal[col] = [...curr[col]];
+            } else if (isNum && curr[col]?.range) {
+              nextLocal[col] = { range: [String(curr[col].range[0] ?? ''), String(curr[col].range[1] ?? '')] };
+            } else if (isDate && curr[col]?.range) {
+              nextLocal[col] = { range: [curr[col].range[0] ?? '', curr[col].range[1] ?? ''] };
+            }
+          }
+        });
+        return nextLocal;
+      });
+    }
+
+    prevFiltersRef.current = curr;
+  }, [filters, datasetInfo, getInitialFilters, getNumericBounds, resetCategorySearches]);
 
   // ── Build backend payload ─────────────────────────────────────────────────
   const buildPayload = useCallback(() => {
@@ -268,7 +331,10 @@ export default function Filters() {
       return;
     }
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => applyFilters(buildPayload()), 350);
+    debounceRef.current = setTimeout(() => {
+      isSelfDispatchRef.current = true;
+      applyFilters(buildPayload());
+    }, 350);
     return () => clearTimeout(debounceRef.current);
   }, [localFilters]); // eslint-disable-line react-hooks/exhaustive-deps
 

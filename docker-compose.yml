@@ -1,0 +1,42 @@
+# DataLens Analytics — Local Development PostgreSQL Service
+#
+# Safe Startup Instructions:
+#   1. Set POSTGRES_PASSWORD in your environment or local .env:
+#        $env:POSTGRES_PASSWORD="your-secure-dev-password"   (PowerShell)
+#        export POSTGRES_PASSWORD="your-secure-dev-password" (Bash)
+#   2. Start the database service:
+#        docker compose up -d postgres
+#   3. Verify readiness:
+#        docker compose ps
+#   4. Apply migrations:
+#        cd backend
+#        alembic upgrade head
+#   5. Stop the service safely:
+#        docker compose down
+#      (To remove data volume: docker compose down -v)
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: datalens-postgres-dev
+    restart: "no"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-datalens}
+      POSTGRES_USER: ${POSTGRES_USER:-datalens}
+      # Required environment variable — fails fast if not provided
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Error: POSTGRES_PASSWORD environment variable must be set}
+    ports:
+      # Bound strictly to localhost loopback — never exposed publicly
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - datalens_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-datalens} -d ${POSTGRES_DB:-datalens}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  datalens_pgdata:
+    name: datalens_postgres_dev_data

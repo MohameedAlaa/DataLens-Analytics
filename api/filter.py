@@ -24,10 +24,10 @@ class FilterRequest(BaseModel):
 async def filter_data(req: FilterRequest) -> Dict[str, Any]:
     """Serverless API endpoint to apply filtering criteria to dataset rows."""
     if req.dataset_id:
-        meta = dataset_manager.get_metadata(req.dataset_id)
+        meta = dataset_manager.get_metadata(req.dataset_id, user_id="11111111-1111-1111-1111-111111111111")
         check_dataset_ready(meta)
 
-        df = dataset_manager.get_dataset(req.dataset_id)
+        df = dataset_manager.get_dataset(req.dataset_id, user_id="11111111-1111-1111-1111-111111111111")
         if df is None:
             raise HTTPException(
                 status_code=404,

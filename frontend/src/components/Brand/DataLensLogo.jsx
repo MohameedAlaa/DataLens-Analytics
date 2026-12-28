@@ -1,117 +1,65 @@
 import React from 'react';
 
 /**
- * DataLens Brand Identity Logo Component
+ * DataLens Brand Identity Logo Component (Concept B: Focused Data)
  *
- * Distinctive geometric optical lens enclosing graduated data prism bars,
- * symbolizing clarity, focus, and multi-dimensional dataset exploration.
+ * Geometric capital D combining a sweeping Acid Lime optical lens arch
+ * with three ascending Warm Ivory data bars, paired with the Inter
+ * DataLens Analytics wordmark.
  *
  * @param {'sm' | 'md' | 'lg'} size - Size variant
  * @param {'full' | 'mark' | 'stacked'} variant - Display variant
+ * @param {boolean} compactMobile - Hide visible wordmark below Tailwind md (768px) where mobile navbar menu is active
  * @param {string} className - Additional CSS classes
  */
-export default function DataLensLogo({ size = 'md', variant = 'full', className = '' }) {
+export default function DataLensLogo({ size = 'md', variant = 'full', compactMobile = false, className = '' }) {
   const sizeMap = {
-    sm: { mark: 28, text: 'text-sm', sub: 'text-[8px]', gap: 'gap-2' },
-    md: { mark: 34, text: 'text-base', sub: 'text-[9px]', gap: 'gap-2.5' },
-    lg: { mark: 44, text: 'text-xl', sub: 'text-[10px]', gap: 'gap-3' },
+    sm: { mark: 28, text: 'text-sm', gap: 'gap-2' },
+    md: { mark: 34, text: 'text-base', gap: 'gap-2.5' },
+    lg: { mark: 44, text: 'text-xl', gap: 'gap-3' },
   };
 
   const config = sizeMap[size] || sizeMap.md;
   const markSize = config.mark;
+  const isMarkOnly = variant === 'mark';
 
   const Mark = (
     <svg
       width={markSize}
       height={markSize}
-      viewBox="0 0 48 48"
+      viewBox="0 0 64 64"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className="shrink-0 transition-transform duration-200 group-hover:scale-105"
-      aria-hidden="true"
+      focusable="false"
+      role={isMarkOnly ? 'img' : undefined}
+      aria-label={isMarkOnly ? 'DataLens Analytics' : undefined}
+      aria-hidden={isMarkOnly ? undefined : 'true'}
     >
-      <defs>
-        <linearGradient id="dlBgGrad" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#181A1F" />
-          <stop offset="100%" stopColor="#111215" />
-        </linearGradient>
-        <linearGradient id="dlRimGrad" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#D4F237" />
-          <stop offset="65%" stopColor="#A3C415" />
-          <stop offset="100%" stopColor="#E06D53" />
-        </linearGradient>
-        <linearGradient id="dlBar1" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FAF8F5" />
-          <stop offset="100%" stopColor="#D6D3CB" />
-        </linearGradient>
-        <linearGradient id="dlBar2" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#D4F237" />
-          <stop offset="100%" stopColor="#92B80F" />
-        </linearGradient>
-        <linearGradient id="dlBar3" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#EA826B" />
-          <stop offset="100%" stopColor="#C8573D" />
-        </linearGradient>
-        <filter id="dlGlow" x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="0" dy="1" stdDeviation="2.5" floodColor="#D4F237" floodOpacity="0.25" />
-        </filter>
-      </defs>
-
-      {/* Outer Squircle Container */}
-      <rect width="48" height="48" rx="12" fill="url(#dlBgGrad)" />
-      <rect width="48" height="48" rx="12" stroke="rgba(255, 255, 255, 0.1)" strokeWidth="1.2" />
-
-      {/* Optical Focusing Ring */}
-      <circle
-        cx="24"
-        cy="24"
-        r="16.5"
-        stroke="url(#dlRimGrad)"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeDasharray="82 22"
-        filter="url(#dlGlow)"
+      <path
+        d="M 9 7 L 32 7 A 25 25 0 0 1 39.6 55.82 L 39.6 45.05 A 16.5 16.5 0 0 0 29.5 15.5 L 7 15.5 L 7 9 Q 7 7 9 7 Z"
+        fill="#D4F237"
       />
-
-      {/* Reticle / Aperture Inner Guide */}
-      <circle
-        cx="24"
-        cy="24"
-        r="11.5"
-        stroke="rgba(161, 161, 170, 0.3)"
-        strokeWidth="1"
-        strokeDasharray="2 3"
-      />
-
-      {/* Data Prism Bars (Refracted through the lens) */}
-      <rect x="16" y="24" width="3.5" height="10" rx="1.75" fill="url(#dlBar1)" />
-      <rect x="22.25" y="16" width="3.5" height="18" rx="1.75" fill="url(#dlBar2)" />
-      <rect x="28.5" y="20" width="3.5" height="14" rx="1.75" fill="url(#dlBar3)" />
-
-      {/* Optical Focal Dot */}
-      <circle cx="24" cy="11.5" r="1.5" fill="#D4F237" />
+      <rect x="7" y="28.5" width="7.5" height="28.5" rx="1.35" fill="#F5F4EF" />
+      <rect x="18" y="23.5" width="7.5" height="33.5" rx="1.35" fill="#F5F4EF" />
+      <rect x="29" y="18.5" width="7.5" height="38.5" rx="1.35" fill="#F5F4EF" />
     </svg>
   );
 
-  if (variant === 'mark') {
+  if (isMarkOnly) {
     return <div className={`inline-flex items-center ${className}`}>{Mark}</div>;
   }
 
   return (
     <div className={`group inline-flex items-center ${config.gap} select-none ${className}`}>
       {Mark}
-      <div className="flex flex-col leading-none">
-        <div className="flex items-center tracking-tight">
-          <span className={`font-semibold text-content-primary ${config.text}`}>Data</span>
-          <span className={`font-extrabold text-brand-400 ${config.text}`}>
-            Lens
-          </span>
-          <span className="inline-block w-1.5 h-1.5 rounded-full bg-brand-400 ml-1 mb-0.5" />
-        </div>
-        <span className={`font-mono uppercase font-semibold text-content-muted tracking-[0.2em] ${config.sub} mt-0.5`}>
-          Analytics
-        </span>
+      <div
+        className={`${compactMobile ? 'hidden md:inline-flex' : 'inline-flex'} items-baseline gap-1.5 leading-none whitespace-nowrap`}
+      >
+        <span className={`font-bold text-content-primary tracking-tight ${config.text}`}>DataLens</span>
+        <span className={`font-normal text-content-muted tracking-tight ${config.text}`}>Analytics</span>
       </div>
+      {compactMobile && <span className="sr-only md:hidden">DataLens Analytics</span>}
     </div>
   );
 }
