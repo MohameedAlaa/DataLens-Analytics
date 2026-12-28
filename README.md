@@ -10,7 +10,6 @@
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11%20%7C%203.13-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python" /></a>
   <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-0.100%2B-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" /></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-18.2-61DAFB?style=flat-square&logo=react&logoColor=111215" alt="React 18" /></a>
-  <a href="https://threejs.org/"><img src="https://img.shields.io/badge/Three.js%20%2B%20GSAP-WebGL%20%26%20Motion-111215?style=flat-square&logo=threedotjs&logoColor=d4f237" alt="Three.js and GSAP" /></a>
   <a href="https://ai.google.dev/"><img src="https://img.shields.io/badge/Gemini-2.5%20Flash-4285F4?style=flat-square&logo=google&logoColor=white" alt="Google Gemini 2.5 Flash" /></a>
   <a href="https://www.trychroma.com/"><img src="https://img.shields.io/badge/Vector%20Store-ChromaDB-e06d53?style=flat-square" alt="ChromaDB" /></a>
   <a href="https://scikit-learn.org/"><img src="https://img.shields.io/badge/ML-scikit--learn-F7931E?style=flat-square&logo=scikitlearn&logoColor=white" alt="scikit-learn" /></a>
@@ -48,7 +47,7 @@ Teams exploring tabular datasets usually face an uncomfortable trade-off:
 
 ```mermaid
 flowchart TD
-    subgraph Client["Frontend (React 18 + Vite + Tailwind + Three.js / GSAP)"]
+    subgraph Client["Frontend (React 18 + Vite + Tailwind)"]
         AuthUI["Auth Portal & Settings"]
         HeroUI["Workspace Hero & Multi-Dataset Navigator"]
         DashUI["Exploratory Dashboard, Recharts & Hygiene Drawer"]
@@ -110,7 +109,7 @@ flowchart TD
 - **Exploratory Statistical Dashboard**: Automated completeness/health scoring, numeric summary distributions (`mean`, `std`, quartiles, `min`/`max`), categorical cardinality & frequency breakdowns, bivariate Pearson correlation matrices, and interactive Recharts visualizations.
 - **Multi-Dimensional Filtering & Bounded Pagination**: Collapsible numeric range sliders and multi-select categorical filters with searchable category lookup (`/categories`), debounced selective draft reconciliation, removable active filter chips, and bounded server pagination (`MAX_FILTER_LIMIT`).
 - **Hybrid AI Copilot**: Docked (`>= 1280px`) or floating/sheet copilot with deterministic math badges, expandable calculation traces, verifiable 1-based row citations, turn-aware history budgeting, and atomic state reset on dataset switch or logout.
-- **Quantitative Observatory UI**: High-contrast Graphite (`#111215`), Warm Ivory (`#F5F4EF`), Acid Lime (`#D4F237`), and Muted Terracotta (`#E06D53`) design system with a GPU-friendly Three.js 3D vector-space prism lattice (`DataConstellationCanvas`) and GSAP entrance choreography on `AuthLayout` and `WorkspaceHero` (fully `prefers-reduced-motion` compliant with graceful non-WebGL fallbacks).
+- **Quantitative Observatory UI**: High-contrast Graphite (`#111215`), Warm Ivory (`#F5F4EF`), Acid Lime (`#D4F237`), and Muted Terracotta (`#E06D53`) design system.
 
 ### Engineering-Branch Platform Capabilities
 - **Relational Persistence & Alembic Migrations**: Async SQLAlchemy 2.0 (`asyncpg` for PostgreSQL, `aiosqlite` for local/test SQLite) managed by 5 versioned Alembic migrations in `backend/alembic/versions/`:
@@ -148,7 +147,7 @@ Every primary endpoint is mounted both at root and under `/api/*` for seamless l
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | React 18, Vite 5, Tailwind CSS 3.4, Three.js, GSAP, Framer Motion, Recharts, Radix UI, Zustand, React Router 6, Axios, Lucide React |
+| **Frontend** | React 18, Vite 5, Tailwind CSS 3.4, Framer Motion, Recharts, Radix UI, Zustand, React Router 6, Axios, Lucide React |
 | **Backend** | Python 3.11 / 3.13, FastAPI, Uvicorn (`--workers 1`), Pydantic v2, httpx, slowapi, python-json-logger |
 | **Data & ML** | pandas 2.x, NumPy, PyArrow, openpyxl, scikit-learn, joblib |
 | **AI & Vector Store** | Google Gemini 2.5 Flash (`gemini-2.5-flash`), Gemini Embeddings (`gemini-embedding-001`), ChromaDB |
@@ -183,8 +182,8 @@ DataLens-Analytics/
 │   ├── src/
 │   │   ├── components/
 │   │   │   ├── Admin/                # Role-guarded Platform Admin Dashboard
-│   │   │   ├── Auth/                 # AuthLayout (Three.js + GSAP), Login, Signup, OTP, Google Sign-In
-│   │   │   ├── Brand/                # DataLensLogo & DataConstellationCanvas (Three.js lattice)
+│   │   │   ├── Auth/                 # AuthLayout, Login, Signup, OTP, Google Sign-In
+│   │   │   ├── Brand/                # DataLensLogo
 │   │   │   ├── Chatbot/              # Docked/Floating AI Copilot, citations, calculation trace drawer
 │   │   │   ├── Dashboard/            # Metrics, Recharts visualizations, paginated data table
 │   │   │   ├── Filters/              # Multi-field accordions, range sliders, active filter chips
@@ -192,14 +191,14 @@ DataLens-Analytics/
 │   │   │   ├── Navigation/           # Top Navbar, Sidebar, Multi-Dataset Navigator, Hygiene Drawer
 │   │   │   ├── Reports/              # Report Builder, Pin-to-Report modal, A4 print & Markdown export
 │   │   │   ├── Settings/             # Account profile & password management
-│   │   │   ├── Upload/               # WorkspaceHero (Three.js + GSAP) & 1-click sample loader
+│   │   │   ├── Upload/               # WorkspaceHero & 1-click sample loader
 │   │   │   └── Workspace/            # DataLensWorkspace root orchestrator
 │   │   ├── context/                  # AuthContext, DataContext, ReportContext, WorkspaceViewContext
 │   │   ├── hooks/ & utils/           # useDataset, useChat, useFilters, apiClient, token/export utils
 │   │   └── **/*.test.js              # 41 Node unit-test modules
 │   ├── e2e/                          # 15 Playwright browser E2E & smoke test specs + runner
 │   ├── tailwind.config.cjs           # Graphite / Ivory / Acid Lime / Terracotta design tokens
-│   ├── vite.config.ts                # Manual vendor chunking (incl. vendor-three, vendor-gsap) & proxy
+│   ├── vite.config.ts                # Manual vendor chunking & proxy
 │   └── vercel.json                   # Production CSP, security headers, and /api rewrites
 ├── docs/
 │   ├── banner.svg                    # Bespoke animated dark-mode SVG hero banner
@@ -308,7 +307,7 @@ Automated quality gates are defined in [`.github/workflows/ci.yml`](./.github/wo
 | **Database Migration Round-Trip** | **5 Alembic migrations** verified against PostgreSQL 16 (`upgrade head` → `downgrade base` → `upgrade head`) + `tests/test_database.py` | `cd backend && alembic upgrade head` |
 | **Frontend Unit Suite (`node --test`)** | **41 test modules — 441 / 441 tests passing across 112 suites** (verified live) covering WCAG AAA/AA contrast & focus tokens, CSP security headers, filter draft reconciliation, copilot history/token budgeting, citations, report export sanitization, and error boundaries | `cd frontend && npm test` |
 | **Frontend Browser E2E (Playwright)** | **15 Playwright test/smoke specs** (`frontend/e2e/*.test.js`) verifying workspace flows, chart drilldowns, docked/floating copilot, calculation traces, dataset hygiene, report builder/export, and logout race protection | `cd frontend && npm run test:e2e` |
-| **Lint & Production Bundle** | ESLint static audit + Vite code-split production build (`vendor-react`, `vendor-charts`, `vendor-three`, `vendor-gsap`, `vendor-markdown`, `vendor-icons`, `vendor-animation`) | `cd frontend && npm run lint && npm run build` |
+| **Lint & Production Bundle** | ESLint static audit + Vite code-split production build (`vendor-react`, `vendor-charts`, `vendor-markdown`, `vendor-icons`, `vendor-animation`) | `cd frontend && npm run lint && npm run build` |
 
 ---
 
