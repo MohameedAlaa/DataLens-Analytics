@@ -57,6 +57,7 @@ class TokenRowChunker(BaseChunker):
 
         for doc in documents:
             dataset_id = doc.metadata.get("dataset_id", doc.doc_id)
+            user_id = doc.metadata.get("user_id")
             column_names = doc.metadata.get("column_names", [])
             sheet_name = doc.metadata.get("sheet_name", "Sheet1")
             filename = doc.metadata.get("filename", "dataset")
@@ -93,20 +94,24 @@ class TokenRowChunker(BaseChunker):
                     chunk_hash = hashlib.sha256(chunk_id_str.encode()).hexdigest()[:12]
                     chunk_id = f"{dataset_id}_chunk_{chunk_hash}"
                     
+                    chunk_meta = {
+                        "dataset_id": dataset_id,
+                        "filename": filename,
+                        "chunk_id": chunk_id,
+                        "row_start": row_start,
+                        "row_end": row_end,
+                        "column_names": column_names,
+                        "chunk_type": "tabular",
+                        "sheet_name": sheet_name,
+                    }
+                    if user_id is not None:
+                        chunk_meta["user_id"] = str(user_id)
+
                     chunks.append(Chunk(
                         chunk_id=chunk_id,
                         doc_id=doc.doc_id,
                         text=chunk_text,
-                        metadata={
-                            "dataset_id": dataset_id,
-                            "filename": filename,
-                            "chunk_id": chunk_id,
-                            "row_start": row_start,
-                            "row_end": row_end,
-                            "column_names": column_names,
-                            "chunk_type": "tabular",
-                            "sheet_name": sheet_name
-                        }
+                        metadata=chunk_meta,
                     ))
                     
                     # Reset for next chunk
@@ -127,20 +132,24 @@ class TokenRowChunker(BaseChunker):
                 chunk_hash = hashlib.sha256(chunk_id_str.encode()).hexdigest()[:12]
                 chunk_id = f"{dataset_id}_chunk_{chunk_hash}"
 
+                final_chunk_meta = {
+                    "dataset_id": dataset_id,
+                    "filename": filename,
+                    "chunk_id": chunk_id,
+                    "row_start": row_start,
+                    "row_end": row_end,
+                    "column_names": column_names,
+                    "chunk_type": "tabular",
+                    "sheet_name": sheet_name,
+                }
+                if user_id is not None:
+                    final_chunk_meta["user_id"] = str(user_id)
+
                 chunks.append(Chunk(
                     chunk_id=chunk_id,
                     doc_id=doc.doc_id,
                     text=chunk_text,
-                    metadata={
-                        "dataset_id": dataset_id,
-                        "filename": filename,
-                        "chunk_id": chunk_id,
-                        "row_start": row_start,
-                        "row_end": row_end,
-                        "column_names": column_names,
-                        "chunk_type": "tabular",
-                        "sheet_name": sheet_name
-                    }
+                    metadata=final_chunk_meta,
                 ))
 
             logger.info("Chunked document '%s' into %d chunks.", doc.doc_id, len(chunks))

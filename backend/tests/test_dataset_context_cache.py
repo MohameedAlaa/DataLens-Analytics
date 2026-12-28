@@ -131,42 +131,46 @@ def test_safe_reconstruction_after_eviction(monkeypatch):
 
 def test_dataset_deletion_invalidates_cache():
     """Verify that deleting a dataset through dataset_manager purges its cached context."""
+    user_id = "test-cache-owner"
     df = pd.DataFrame({"x": [100, 200], "y": ["alpha", "beta"]})
-    ds_id = dataset_manager.register_dataset(df=df, filename="to_delete.csv")
+    ds_id = dataset_manager.register_dataset(df=df, filename="to_delete.csv", user_id=user_id)
 
     # Cache the context
-    ctx = build_dataset_context(ds_id, df, "to_delete.csv")
-    assert ds_id in _context_cache
-    assert _context_cache[ds_id] == ctx
+    ctx = build_dataset_context(ds_id, df, "to_delete.csv", user_id=user_id)
+    cache_key = f"{user_id}:{ds_id}"
+    assert cache_key in _context_cache
+    assert _context_cache[cache_key] == ctx
 
     # Delete dataset through manager
-    deleted = dataset_manager.delete_dataset(ds_id)
+    deleted = dataset_manager.delete_dataset(ds_id, user_id=user_id)
     assert deleted is True
 
     # Cache entry MUST be removed
-    assert ds_id not in _context_cache
+    assert cache_key not in _context_cache
 
 
 def test_dataset_replacement_invalidates_stale_cache():
     """Verify that updating a dataset under an existing ID clears stale cached context."""
+    user_id = "test-cache-owner"
     df_old = pd.DataFrame({"old_metric": [1, 2, 3]})
     ds_id = f"test-replace-{uuid.uuid4().hex[:8]}"
 
     # Store initial dataset and cache its context
-    dataset_manager.register_dataset(df=df_old, filename="version1.csv", dataset_id=ds_id)
-    ctx_old = build_dataset_context(ds_id, df_old, "version1.csv")
+    dataset_manager.register_dataset(df=df_old, filename="version1.csv", dataset_id=ds_id, user_id=user_id)
+    ctx_old = build_dataset_context(ds_id, df_old, "version1.csv", user_id=user_id)
+    cache_key = f"{user_id}:{ds_id}"
     assert "old_metric" in ctx_old
-    assert ds_id in _context_cache
+    assert cache_key in _context_cache
 
     # Replace dataset with a new schema under the same dataset_id
     df_new = pd.DataFrame({"new_metric": [10.5, 20.5], "category": ["A", "B"]})
-    dataset_manager.register_dataset(df=df_new, filename="version2.csv", dataset_id=ds_id)
+    dataset_manager.register_dataset(df=df_new, filename="version2.csv", dataset_id=ds_id, user_id=user_id)
 
     # Cache entry for ds_id must have been invalidated
-    assert ds_id not in _context_cache
+    assert cache_key not in _context_cache
 
     # Re-building context must reflect the new schema, not the stale old_metric
-    ctx_new = build_dataset_context(ds_id, df_new, "version2.csv")
+    ctx_new = build_dataset_context(ds_id, df_new, "version2.csv", user_id=user_id)
     assert "new_metric" in ctx_new
     assert "category" in ctx_new
     assert "old_metric" not in ctx_new

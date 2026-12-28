@@ -112,3 +112,212 @@ def test_upload_file_size_exceeded(client, monkeypatch):
     response = client.post("/upload", files=files)
     assert response.status_code == 413
     assert "exceeds maximum" in str(response.json()).lower()
+
+
+@pytest.mark.asyncio
+async def test_upload_db_commit_failure_fails_closed_and_blocks_ingestion(async_client, monkeypatch):
+    """Test that a database commit failure during upload fails closed with HTTP 500,
+    rolls back the transaction, purges in-memory dataset registration, and blocks background ingestion.
+    """
+    from unittest.mock import AsyncMock, MagicMock
+    from app import app, get_optional_db_session
+    from services.ai.rag.ingestion_pipeline import ingestion_pipeline
+    from dataset_manager import dataset_manager
+
+    # 1. Track whether background ingestion was ever scheduled/called
+    ingestion_started = []
+    def fake_run_ingestion(*args, **kwargs):
+        ingestion_started.append(True)
+    monkeypatch.setattr(ingestion_pipeline, "run_ingestion", fake_run_ingestion)
+
+    # 2. Mock database session where commit() raises an exception
+    mock_session = AsyncMock()
+    mock_session.add = MagicMock()
+    mock_execute_result = MagicMock()
+    from conftest import DEFAULT_TEST_USER_ID
+    mock_execute_result.scalar_one_or_none.return_value = DEFAULT_TEST_USER_ID
+    mock_session.execute.return_value = mock_execute_result
+    mock_session.commit.side_effect = RuntimeError("Simulated PostgreSQL commit failure (disk full / connection drop)")
+
+    app.dependency_overrides[get_optional_db_session] = lambda: mock_session
+
+    try:
+        csv_bytes = b"col1,col2\n10,20\n30,40\n"
+        files = {"file": ("test_failure.csv", csv_bytes, "text/csv")}
+
+        response = await async_client.post("/upload", files=files)
+
+        # 3. Must fail closed with HTTP 500 (NOT false HTTP 200)
+        assert response.status_code == 500
+        assert "Failed to persist dataset to database" in response.json().get("detail", "")
+
+        # 4. Rollback must have been executed on the session
+        mock_session.rollback.assert_awaited_once()
+
+        # 5. Background ingestion MUST NOT have started
+        assert len(ingestion_started) == 0
+
+        # 6. In-memory dataset manager must not hold any orphaned dataset from this upload
+        registered = list(dataset_manager.list_datasets(user_id=str(DEFAULT_TEST_USER_ID)))
+        assert not any(
+            (d.get("filename") if isinstance(d, dict) else "") == "test_failure.csv"
+            for d in registered
+        )
+    finally:
+        app.dependency_overrides.pop(get_optional_db_session, None)
+
+
+@pytest.mark.asyncio
+async def test_upload_db_query_failure_fails_closed_and_blocks_ingestion(async_client, monkeypatch):
+    """Test that a database query failure during user verification fails closed with HTTP 500,
+    rolls back the transaction, purges in-memory dataset registration, and blocks background ingestion.
+    """
+    from unittest.mock import AsyncMock
+    from app import app, get_optional_db_session
+    from services.ai.rag.ingestion_pipeline import ingestion_pipeline
+    from dataset_manager import dataset_manager
+
+    # 1. Track whether background ingestion was ever scheduled/called
+    ingestion_started = []
+    def fake_run_ingestion(*args, **kwargs):
+        ingestion_started.append(True)
+    monkeypatch.setattr(ingestion_pipeline, "run_ingestion", fake_run_ingestion)
+
+    # 2. Mock database session where execute() raises a query/network exception
+    mock_session = AsyncMock()
+    mock_session.execute.side_effect = RuntimeError("Simulated PostgreSQL query timeout / connection drop")
+
+    app.dependency_overrides[get_optional_db_session] = lambda: mock_session
+
+    try:
+        csv_bytes = b"col1,col2\n10,20\n30,40\n"
+        files = {"file": ("test_query_failure.csv", csv_bytes, "text/csv")}
+
+        response = await async_client.post("/upload", files=files)
+
+        # 3. Must fail closed with HTTP 500 (NOT false HTTP 200)
+        assert response.status_code == 500
+        assert "Database error during upload user verification" in response.json().get("detail", "")
+
+        # 4. Rollback must have been executed on the session
+        mock_session.rollback.assert_awaited_once()
+
+        # 5. Background ingestion MUST NOT have started
+        assert len(ingestion_started) == 0
+
+        # 6. In-memory dataset manager must not hold any orphaned dataset from this upload
+        from conftest import DEFAULT_TEST_USER_ID
+        registered = list(dataset_manager.list_datasets(user_id=str(DEFAULT_TEST_USER_ID)))
+        assert not any(
+            (d.get("filename") if isinstance(d, dict) else "") == "test_query_failure.csv"
+            for d in registered
+        )
+    finally:
+        app.dependency_overrides.pop(get_optional_db_session, None)
+
+
+@pytest.mark.asyncio
+async def test_upload_db_none_when_configured_fails_closed_and_blocks_ingestion(async_client, monkeypatch):
+    """Test that when database is configured (db_settings.is_configured == True) but db is None,
+    the endpoint fails closed with HTTP 503, purges in-memory dataset, and blocks background ingestion.
+    """
+    from app import app, get_optional_db_session
+    from services.ai.rag.ingestion_pipeline import ingestion_pipeline
+    from dataset_manager import dataset_manager
+    from db.config import db_settings
+
+    # 1. Ensure database is configured
+    monkeypatch.setattr(db_settings, "raw_url", "postgresql+asyncpg://mock:mock@localhost:5432/mock_db")
+    monkeypatch.setattr(db_settings, "async_url", "postgresql+asyncpg://mock:mock@localhost:5432/mock_db")
+    assert db_settings.is_configured is True
+
+    # 2. Track background ingestion
+    ingestion_started = []
+    def fake_run_ingestion(*args, **kwargs):
+        ingestion_started.append(True)
+    monkeypatch.setattr(ingestion_pipeline, "run_ingestion", fake_run_ingestion)
+
+    # 3. Force db session dependency to yield None
+    app.dependency_overrides[get_optional_db_session] = lambda: None
+
+    try:
+        csv_bytes = b"col1,col2\n10,20\n30,40\n"
+        files = {"file": ("test_db_none.csv", csv_bytes, "text/csv")}
+
+        response = await async_client.post("/upload", files=files)
+
+        # 4. Must fail closed with HTTP 503 Service Unavailable
+        assert response.status_code == 503
+        assert "Database session unavailable" in response.json().get("detail", "")
+
+        # 5. Background ingestion MUST NOT have started
+        assert len(ingestion_started) == 0
+
+        # 6. In-memory dataset manager must not hold any orphaned dataset from this upload
+        from conftest import DEFAULT_TEST_USER_ID
+        registered = list(dataset_manager.list_datasets(user_id=str(DEFAULT_TEST_USER_ID)))
+        assert not any(
+            (d.get("filename") if isinstance(d, dict) else "") == "test_db_none.csv"
+            for d in registered
+        )
+    finally:
+        app.dependency_overrides.pop(get_optional_db_session, None)
+
+
+@pytest.mark.asyncio
+async def test_upload_db_clean_none_user_distinguished_from_query_error(async_client, monkeypatch):
+    """Test that when the user existence query executes cleanly but returns None (missing user in DB),
+    the upload fails closed with HTTP 401, rolls back the transaction, purges the in-memory dataset,
+    does not commit Dataset/ProcessingJob records, and blocks background ingestion.
+    """
+    from unittest.mock import AsyncMock, MagicMock
+    from app import app, get_optional_db_session
+    from services.ai.rag.ingestion_pipeline import ingestion_pipeline
+    from dataset_manager import dataset_manager
+    from conftest import DEFAULT_TEST_USER_ID
+
+    # 1. Track background ingestion
+    ingestion_started = []
+    def fake_run_ingestion(*args, **kwargs):
+        ingestion_started.append(True)
+    monkeypatch.setattr(ingestion_pipeline, "run_ingestion", fake_run_ingestion)
+
+    # 2. Mock database session where execute() succeeds cleanly and scalar_one_or_none() is None
+    mock_session = AsyncMock()
+    mock_session.add = MagicMock()
+    mock_result = MagicMock()
+    mock_result.scalar_one_or_none.return_value = None
+    mock_session.execute.return_value = mock_result
+
+    app.dependency_overrides[get_optional_db_session] = lambda: mock_session
+
+    try:
+        csv_bytes = b"col1,col2\n10,20\n30,40\n"
+        files = {"file": ("test_clean_none.csv", csv_bytes, "text/csv")}
+
+        response = await async_client.post("/upload", files=files)
+
+        # 3. Response must be non-successful (HTTP 401 Unauthorized)
+        assert response.status_code == 401
+        assert "not found in database" in response.json().get("detail", "").lower()
+
+        # 4. Rollback must have been executed to clean up the session
+        mock_session.rollback.assert_awaited_once()
+
+        # 5. Commit must NOT have been called
+        mock_session.commit.assert_not_called()
+
+        # 6. No Dataset or ProcessingJob records added
+        mock_session.add.assert_not_called()
+
+        # 7. Background ingestion MUST NOT have started
+        assert len(ingestion_started) == 0
+
+        # 8. In-memory dataset manager must not hold any orphaned dataset from this upload
+        registered = list(dataset_manager.list_datasets(user_id=str(DEFAULT_TEST_USER_ID)))
+        assert not any(
+            (d.get("filename") if isinstance(d, dict) else "") == "test_clean_none.csv"
+            for d in registered
+        )
+    finally:
+        app.dependency_overrides.pop(get_optional_db_session, None)

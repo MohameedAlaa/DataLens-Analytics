@@ -9,6 +9,7 @@ export const useDataset = () => {
     filteredData,
     loading,
     error,
+    clearError,
     uploadFile,
     setDatasetInfo,
   } = useData();
@@ -26,6 +27,7 @@ export const useDataset = () => {
     filteredData,
     loading,
     error,
+    clearError,
     handleUpload,
     setDatasetInfo,
   };

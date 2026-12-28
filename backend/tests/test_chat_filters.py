@@ -3,9 +3,9 @@ from app import app
 
 import pandas as pd
 
-client = TestClient(app)
+from conftest import DEFAULT_TEST_USER_ID
 
-def test_chat_filter_aware_analytics(mock_ai_response):
+def test_chat_filter_aware_analytics(client, mock_ai_response):
     # Setup test dataset
     manager = app.state.dataset_manager
     df = pd.DataFrame({
@@ -15,9 +15,10 @@ def test_chat_filter_aware_analytics(mock_ai_response):
     manager.register_dataset(
         df=df,
         filename="sales.csv",
-        dataset_id="test-filter-dataset"
+        dataset_id="test-filter-dataset",
+        user_id=str(DEFAULT_TEST_USER_ID),
     )
-    manager.update_indexing_status("test-filter-dataset", "READY")
+    manager.update_indexing_status("test-filter-dataset", "READY", user_id=str(DEFAULT_TEST_USER_ID))
 
     # Query with filter
     payload = {

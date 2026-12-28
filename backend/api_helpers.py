@@ -511,24 +511,57 @@ _context_cache: collections.OrderedDict = collections.OrderedDict()  # dataset_i
 _DATASET_CONTEXT_CACHE = _context_cache  # Canonical alias for AI-01 audit finding compatibility
 
 
-def invalidate_dataset_context(dataset_id: Optional[str] = None) -> bool:
-    """Invalidate cached dataset context for a given dataset_id, or clear all if None.
+def _make_context_cache_key(dataset_id: str, user_id: Optional[str] = None) -> str:
+    return f"{user_id}:{dataset_id}" if user_id else dataset_id
+
+
+def invalidate_dataset_context(
+    dataset_id: Optional[str] = None,
+    user_id: Optional[str] = None,
+) -> bool:
+    """Invalidate cached dataset context for a given dataset_id and optional user_id, or clear all if None.
 
     Args:
         dataset_id: Optional UUID of the dataset whose context to purge. If None,
-                    the entire context cache is cleared.
+                    the entire context cache (or tenant cache) is cleared.
+        user_id: Optional user UUID for tenant-scoped invalidation.
 
     Returns:
         True if an entry was removed or cache was non-empty, False otherwise.
     """
     with _CONTEXT_CACHE_LOCK:
-        if dataset_id is None:
+        if dataset_id is None and user_id is None:
             had_items = len(_context_cache) > 0
             _context_cache.clear()
             return had_items
-        if dataset_id in _context_cache:
-            del _context_cache[dataset_id]
-            return True
+
+        removed = False
+        if user_id is not None and dataset_id is not None:
+            target_key = _make_context_cache_key(dataset_id, user_id)
+            if target_key in _context_cache:
+                del _context_cache[target_key]
+                removed = True
+            if dataset_id in _context_cache:
+                del _context_cache[dataset_id]
+                removed = True
+            return removed
+
+        if user_id is not None and dataset_id is None:
+            prefix = f"{user_id}:"
+            keys_to_del = [k for k in _context_cache if k.startswith(prefix)]
+            for k in keys_to_del:
+                del _context_cache[k]
+                removed = True
+            return removed
+
+        if dataset_id is not None:
+            suffix = f":{dataset_id}"
+            keys_to_del = [k for k in _context_cache if k == dataset_id or k.endswith(suffix)]
+            for k in keys_to_del:
+                del _context_cache[k]
+                removed = True
+            return removed
+
         return False
 
 
@@ -642,10 +675,15 @@ def _build_representative_sample(
     return out.to_dict(orient="records")
 
 
-def build_dataset_context(dataset_id: str, df: pd.DataFrame, filename: str) -> str:
+def build_dataset_context(
+    dataset_id: str,
+    df: pd.DataFrame,
+    filename: str,
+    user_id: Optional[str] = None,
+) -> str:
     """Build and LRU-cache the dataset context string for the AI system prompt.
 
-    The context is keyed by ``dataset_id`` (UUID).  To prevent memory leaks and
+    The context is keyed by ``dataset_id`` and optional ``user_id``.  To prevent memory leaks and
     stale context, entries are bounded by an explicit LRU capacity and automatically
     invalidated when a dataset is deleted or replaced.
 
@@ -653,16 +691,18 @@ def build_dataset_context(dataset_id: str, df: pd.DataFrame, filename: str) -> s
         dataset_id: UUID assigned at upload time.
         df:         Full dataset DataFrame (used only on cache miss or reconstruction).
         filename:   Original filename for display in the prompt.
+        user_id:    Optional owner user ID to scope cache per user.
 
     Returns:
         A multi-line string describing the dataset schema, column statistics,
         and a representative row sample.
     """
-    if dataset_id:
+    cache_key = _make_context_cache_key(dataset_id, user_id) if dataset_id else None
+    if cache_key:
         with _CONTEXT_CACHE_LOCK:
-            if dataset_id in _context_cache:
-                _context_cache.move_to_end(dataset_id)   # refresh LRU position
-                return _context_cache[dataset_id]
+            if cache_key in _context_cache:
+                _context_cache.move_to_end(cache_key)   # refresh LRU position
+                return _context_cache[cache_key]
 
     # Compute expensive column statistics and sampling outside the lock to prevent
     # serializing unrelated worker requests.
@@ -678,24 +718,29 @@ def build_dataset_context(dataset_id: str, df: pd.DataFrame, filename: str) -> s
         f"{json.dumps(sample, default=str)}"
     )
 
-    if dataset_id:
+    if cache_key:
         max_size = _get_context_cache_max()
         with _CONTEXT_CACHE_LOCK:
-            _context_cache[dataset_id] = context
-            _context_cache.move_to_end(dataset_id)
+            _context_cache[cache_key] = context
+            _context_cache.move_to_end(cache_key)
             while len(_context_cache) > max_size:
                 _context_cache.popitem(last=False)   # evict oldest entry
 
     logger.debug(
-        "Built dataset context for dataset_id='%s' (%.1f KB, cached)",
-        dataset_id, len(context) / 1024,
+        "Built dataset context for cache_key='%s' (%.1f KB, cached)",
+        cache_key, len(context) / 1024,
     )
     return context
 
 
-def _build_system_prompt_v2(dataset_id: str, df: pd.DataFrame, filename: str) -> str:
+def _build_system_prompt_v2(
+    dataset_id: str,
+    df: pd.DataFrame,
+    filename: str,
+    user_id: Optional[str] = None,
+) -> str:
     """Build the full system prompt using the cached dataset context."""
-    context = build_dataset_context(dataset_id, df, filename)
+    context = build_dataset_context(dataset_id, df, filename, user_id=user_id)
     return (
         "You are a precise data analyst assistant for DataLens Analytics.\n"
         "Answer questions about the dataset below using its column statistics and sample rows.\n"
@@ -785,7 +830,14 @@ def filter_dataframe(df: pd.DataFrame, filters: Dict[str, Any]) -> pd.DataFrame:
         if col not in res.columns:
             continue
         if isinstance(condition, dict):
-            if "range" in condition:
+            if "outside" in condition or "outliers" in condition:
+                bounds = condition.get("outside") or condition.get("outliers")
+                if isinstance(bounds, (list, tuple)) and len(bounds) == 2:
+                    lo, hi = bounds
+                    if pd.api.types.is_object_dtype(res[col]):
+                        res[col] = pd.to_numeric(res[col], errors="coerce")
+                    res = res[(res[col] < lo) | (res[col] > hi)]
+            elif "range" in condition:
                 lo, hi = condition["range"]
                 if pd.api.types.is_object_dtype(res[col]):
                     res[col] = pd.to_numeric(res[col], errors="coerce")
@@ -896,6 +948,31 @@ def apply_filters(
 # Chat response generators
 # ---------------------------------------------------------------------------
 
+def _format_deterministic_analytics_answer(analytics_result: Dict[str, Any]) -> str:
+    """Format a deterministic analytics result (scalar or grouped) into a concise user-facing answer."""
+    op = analytics_result.get("operation", "calculation")
+    col = analytics_result.get("column")
+    group_by = analytics_result.get("group_by")
+    grouped_values = analytics_result.get("grouped_values")
+
+    if isinstance(grouped_values, dict) and grouped_values:
+        op_label = op.replace("grouped_", "").replace("_", " ")
+        target_label = f"{op_label} of **{col}**" if col else f"{op_label}"
+        lines = [f"Based on deterministic analysis, here is the {target_label} grouped by **{group_by}**:", ""]
+        for grp, val in grouped_values.items():
+            formatted = f"{val:,}" if isinstance(val, (int, float)) else str(val)
+            lines.append(f"- **{grp}**: {formatted}")
+        if analytics_result.get("truncated"):
+            lines.append("")
+            lines.append(
+                f"*(Showing top {analytics_result.get('returned_groups')} of {analytics_result.get('group_count')} groups.)*"
+            )
+        return "\n".join(lines)
+
+    val = analytics_result.get("value", "")
+    return f"Based on deterministic analysis, the {op} of {col or 'dataset'} is {val}."
+
+
 async def generate_chat_response_async(
     question: str,
     history: List[Dict[str, str]],
@@ -903,6 +980,9 @@ async def generate_chat_response_async(
     filename: Optional[str] = None,
     dataset_id: Optional[str] = None,
     filters: Optional[Dict[str, Any]] = None,
+    user_id: Optional[str] = None,
+    dataset_version: Optional[str] = None,
+    total_row_count: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Asynchronously generate a chat response using the AI backend.
 
@@ -920,6 +1000,8 @@ async def generate_chat_response_async(
         filename:    Original filename shown in the AI context (display only).
         dataset_id:  UUID key for context caching.  Always pass this when the
                      dataset was loaded from the DatasetManager.
+        filters:     Optional dictionary of column filters to restrict data.
+        user_id:     Optional user ID for strict tenant isolation.
 
     Returns:
         ``{"answer": str}`` dict.
@@ -943,6 +1025,7 @@ async def generate_chat_response_async(
             dataset_id=dataset_id,
             df=df,
             filename=filename or "dataset",
+            user_id=user_id,
         )
     else:
         system_prompt = build_system_prompt(filename or "dataset", df)
@@ -961,12 +1044,23 @@ async def generate_chat_response_async(
         if filters:
             logger.info("Applied filters: %s. Rows remaining: %d", filters, len(filtered_df))
 
+        eff_total_rows = int(total_row_count) if total_row_count is not None and total_row_count >= 0 else len(df)
+        if eff_total_rows < len(filtered_df):
+            eff_total_rows = len(filtered_df)
+
         use_stats_flag = bool(routing.get("needs_stats"))
         
         analytics_result = None
         if use_stats_flag:
             analytics_engine = build_analytics_engine()
-            res = analytics_engine.analyze(question, filtered_df)
+            res = analytics_engine.analyze(
+                query=question,
+                df=filtered_df,
+                dataset_id=dataset_id,
+                dataset_version=dataset_version,
+                total_row_count=eff_total_rows,
+                applied_filters=filters,
+            )
             if res and "error" not in res:
                 analytics_result = res
                 logger.info("Deterministic analytics matched: %s", res)
@@ -989,6 +1083,7 @@ async def generate_chat_response_async(
                 retrieved_chunks = retriever.retrieve(
                     query=question,
                     dataset_id=dataset_id or session_key,
+                    user_id=user_id,
                     top_k=routing.get("retrieval_top_k", _MAX_RAG_TOP_K),
                 )
                 citation_builder = build_citation_builder()
@@ -1003,7 +1098,16 @@ async def generate_chat_response_async(
         # Inject deterministic analytics results if any
         if analytics_result:
             import json
-            system_prompt += f"\n\nCRITICAL DETERMINISTIC ANALYTICS RESULT:\n{json.dumps(analytics_result)}\n\nThe user's question MUST be answered using this exact deterministic calculation. DO NOT recalculate this value yourself. Just explain this result clearly to the user."
+            compact_analytics = {k: v for k, v in analytics_result.items() if k != "calculation_trace"}
+            if isinstance(analytics_result.get("grouped_values"), dict) and analytics_result["grouped_values"]:
+                system_prompt += (
+                    f"\n\nCRITICAL DETERMINISTIC GROUPED ANALYTICS RESULT:\n{json.dumps(compact_analytics)}\n\n"
+                    "The user asked for a GROUPED breakdown across categories. "
+                    "You MUST present ALL groups and their exact deterministic values from 'grouped_values' clearly "
+                    "(e.g., as a concise Markdown table or bullet list). DO NOT recalculate these numbers and DO NOT collapse them into a single global total."
+                )
+            else:
+                system_prompt += f"\n\nCRITICAL DETERMINISTIC ANALYTICS RESULT:\n{json.dumps(compact_analytics)}\n\nThe user's question MUST be answered using this exact deterministic calculation. DO NOT recalculate this value yourself. Just explain this result clearly to the user."
 
         prompt = prompt_builder.build(
             question=question,
@@ -1014,7 +1118,8 @@ async def generate_chat_response_async(
             dataset_context=build_dataset_context(
                 None if filters else dataset_id,
                 filtered_df if filters else df,
-                filename or "dataset"
+                filename or "dataset",
+                user_id=user_id,
             ) if dataset_id else None,
         )
         
@@ -1024,7 +1129,10 @@ async def generate_chat_response_async(
             
         resp = {"answer": answer, "citations": citations}
         if analytics_result:
-            resp["analytics"] = analytics_result
+            resp["analytics"] = {k: v for k, v in analytics_result.items() if k != "calculation_trace"}
+            resp["calculation_trace"] = analytics_result.get("calculation_trace")
+        else:
+            resp["calculation_trace"] = None
             
         return resp
 
@@ -1035,11 +1143,13 @@ async def generate_chat_response_async(
             dataset_id or "(no id)", msg,
         )
         if analytics_result:
-            op = analytics_result.get("operation", "calculation")
-            col = analytics_result.get("column", "")
-            val = analytics_result.get("value", "")
-            ans = f"Based on deterministic analysis, the {op} of {col} is {val}."
-            return {"answer": ans, "citations": citations, "analytics": analytics_result}
+            ans = _format_deterministic_analytics_answer(analytics_result)
+            return {
+                "answer": ans,
+                "citations": citations,
+                "analytics": {k: v for k, v in analytics_result.items() if k != "calculation_trace"},
+                "calculation_trace": analytics_result.get("calculation_trace"),
+            }
 
         # Map to typed errors so the endpoint can return the correct HTTP code
         if "429" in msg or "rate" in msg.lower():
@@ -1060,11 +1170,13 @@ async def generate_chat_response_async(
             dataset_id or "(no id)", exc,
         )
         if analytics_result:
-            op = analytics_result.get("operation", "calculation")
-            col = analytics_result.get("column", "")
-            val = analytics_result.get("value", "")
-            ans = f"Based on deterministic analysis, the {op} of {col} is {val}."
-            return {"answer": ans, "citations": citations, "analytics": analytics_result}
+            ans = _format_deterministic_analytics_answer(analytics_result)
+            return {
+                "answer": ans,
+                "citations": citations,
+                "analytics": {k: v for k, v in analytics_result.items() if k != "calculation_trace"},
+                "calculation_trace": analytics_result.get("calculation_trace"),
+            }
 
         fallback = generate_local_answer(question, df)
         answer = (

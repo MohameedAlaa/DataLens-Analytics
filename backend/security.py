@@ -273,13 +273,97 @@ def create_rate_limiter():
 def register_exception_handlers(app: FastAPI) -> None:
     """Register application-wide exception handlers that return structured JSON.
 
-    All responses follow the same shape:
-        {"error": "<type>", "detail": "<message>", "request_id": "<uuid>"}
+    All responses follow the backward-compatible shape:
+        {
+            "error": "<type>",
+            "detail": "<message or array>",
+            "request_id": "<uuid>",
+            "category": "<upload | calculation | ai | timeout | validation | system>",
+            "retryable": <bool>,
+            "recovery_actions": [{"action": "...", "label": "..."}]
+        }
 
     This prevents FastAPI's default handlers from leaking stack traces.
     """
     from fastapi import HTTPException
     from fastapi.exceptions import RequestValidationError
+
+    def _determine_category_and_actions(status_code: int, path: str, detail: Any) -> tuple[str, bool, list[dict]]:
+        """Determine operation category, retryability, and recovery actions safely."""
+        path_lower = (path or "").lower()
+        detail_str = str(detail).lower()
+
+        if status_code == 422:
+            return (
+                "validation",
+                False,
+                [{"action": "correct_input", "label": "Review and correct submitted fields"}],
+            )
+        if status_code == 429 or "rate limit" in detail_str:
+            return (
+                "ai_rate_limit",
+                True,
+                [{"action": "retry_prompt", "label": "Retry Query"}],
+            )
+        if status_code == 504 or "timed out" in detail_str or "timeout" in detail_str:
+            return (
+                "timeout",
+                True,
+                [{"action": "retry_operation", "label": "Retry Operation"}],
+            )
+        if status_code == 503:
+            return (
+                "service_unavailable",
+                True,
+                [{"action": "retry_operation", "label": "Retry in a few moments"}],
+            )
+        if status_code == 400:
+            if any(p in path_lower for p in ("/upload", "upload")):
+                return (
+                    "upload",
+                    False,
+                    [
+                        {"action": "select_file", "label": "Choose Another File"},
+                        {"action": "switch_sample", "label": "Explore with Sample Dataset"},
+                        {"action": "format_guidance", "label": "CSV Format Guidance"},
+                    ],
+                )
+            if any(p in path_lower for p in ("/filter", "/stats", "/profile", "filter", "stats", "profile")):
+                return (
+                    "calculation",
+                    True,
+                    [
+                        {"action": "retry_operation", "label": "Retry Calculation"},
+                        {"action": "switch_sample", "label": "Try Sample Dataset"},
+                    ],
+                )
+            return (
+                "validation",
+                False,
+                [{"action": "correct_input", "label": "Check Input and Retry"}],
+            )
+        if status_code >= 500:
+            if any(p in path_lower for p in ("/filter", "/stats", "/profile", "filter", "stats", "profile")):
+                return (
+                    "calculation",
+                    True,
+                    [
+                        {"action": "retry_operation", "label": "Retry Calculation"},
+                        {"action": "switch_sample", "label": "Try Sample Dataset"},
+                    ],
+                )
+            if any(p in path_lower for p in ("/chat", "chat")):
+                return (
+                    "ai",
+                    True,
+                    [{"action": "retry_prompt", "label": "Retry Query"}],
+                )
+            return (
+                "system",
+                True,
+                [{"action": "retry_operation", "label": "Retry Operation"}],
+            )
+        return ("general", False, [])
 
     @app.exception_handler(RequestValidationError)
     async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
@@ -293,12 +377,16 @@ def register_exception_handlers(app: FastAPI) -> None:
             "Request validation failed",
             extra={"request_id": request_id, "errors": messages},
         )
+        category, retryable, recovery_actions = _determine_category_and_actions(422, request.url.path, messages)
         return JSONResponse(
             status_code=422,
             content={
                 "error": "validation_error",
                 "detail": messages,
                 "request_id": request_id,
+                "category": category,
+                "retryable": retryable,
+                "recovery_actions": recovery_actions,
             },
         )
 
@@ -315,12 +403,58 @@ def register_exception_handlers(app: FastAPI) -> None:
                 "path": request.url.path,
             },
         )
-        return JSONResponse(
+
+        # Allow endpoints to pass structured dictionaries in exc.detail
+        if isinstance(exc.detail, dict):
+            error_code = exc.detail.get("error", "http_error")
+            detail_val = exc.detail.get("detail", exc.detail.get("message", "Request failed"))
+            default_cat, default_ret, default_acts = _determine_category_and_actions(exc.status_code, request.url.path, detail_val)
+            category = exc.detail.get("category", default_cat)
+            retryable = exc.detail.get("retryable", default_ret)
+            recovery_actions = exc.detail.get("recovery_actions", default_acts)
+        else:
+            error_code = "http_error"
+            detail_val = exc.detail
+            category, retryable, recovery_actions = _determine_category_and_actions(exc.status_code, request.url.path, detail_val)
+
+        json_response = JSONResponse(
             status_code=exc.status_code,
             content={
-                "error": "http_error",
-                "detail": exc.detail,
+                "error": error_code,
+                "detail": detail_val,
                 "request_id": request_id,
+                "category": category,
+                "retryable": retryable,
+                "recovery_actions": recovery_actions,
+            },
+            headers=exc.headers,
+        )
+        # Preserve multi-valued raw headers (e.g. Set-Cookie deletions attached on auth error paths)
+        for raw_key, raw_val in getattr(exc, "_response_raw_headers", ()):
+            json_response.headers.append(
+                raw_key.decode("latin-1"),
+                raw_val.decode("latin-1"),
+            )
+        return json_response
+
+    @app.exception_handler(ValueError)
+    async def value_error_handler(request: Request, exc: ValueError) -> JSONResponse:
+        request_id = getattr(request.state, "request_id", None)
+        logger.warning(
+            "Validation ValueError: %s",
+            exc,
+            extra={"request_id": request_id, "path": request.url.path},
+        )
+        category, retryable, recovery_actions = _determine_category_and_actions(400, request.url.path, str(exc))
+        return JSONResponse(
+            status_code=400,
+            content={
+                "error": "validation_error",
+                "detail": str(exc),
+                "request_id": request_id,
+                "category": category,
+                "retryable": retryable,
+                "recovery_actions": recovery_actions,
             },
         )
 
@@ -331,11 +465,15 @@ def register_exception_handlers(app: FastAPI) -> None:
             "Unhandled exception",
             extra={"request_id": request_id, "path": request.url.path},
         )
+        category, retryable, recovery_actions = _determine_category_and_actions(500, request.url.path, "")
         return JSONResponse(
             status_code=500,
             content={
                 "error": "internal_server_error",
                 "detail": "An unexpected error occurred. Please try again.",
                 "request_id": request_id,
+                "category": category,
+                "retryable": retryable,
+                "recovery_actions": recovery_actions,
             },
         )

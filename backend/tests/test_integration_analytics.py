@@ -15,6 +15,17 @@ class DummyLLMService(RagLLMService):
 @pytest.fixture(autouse=True)
 def override_llm_service(monkeypatch):
     monkeypatch.setattr("api_helpers.build_llm_service", lambda: DummyLLMService())
+    from routes.auth import get_current_verified_user, get_current_user
+    from conftest import default_test_user, _MockTestDBSession
+    from app import get_optional_db_session
+    mock_db = _MockTestDBSession(user_id=default_test_user.id)
+    app.dependency_overrides[get_current_verified_user] = lambda: default_test_user
+    app.dependency_overrides[get_current_user] = lambda: default_test_user
+    app.dependency_overrides[get_optional_db_session] = lambda: mock_db
+    yield
+    app.dependency_overrides.pop(get_current_verified_user, None)
+    app.dependency_overrides.pop(get_current_user, None)
+    app.dependency_overrides.pop(get_optional_db_session, None)
 
 def test_integration_analytics_exact_numeric(make_csv):
     """Verify exact numeric calculations (count, sum, mean, median, min, max, std, variance) against a known set."""

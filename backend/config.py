@@ -85,6 +85,28 @@ class _Settings:
     storage_engine: str = os.getenv("STORAGE_ENGINE", "memory").lower()
     dataset_storage_dir: str = os.getenv("DATASET_STORAGE_DIR", "./dataset_storage")
 
+    # --- ML Model artifact storage engine ---
+    model_storage_dir: str = os.getenv("MODEL_STORAGE_DIR", "./model_storage")
+
+    # --- ML Reconciler Worker ---
+    reconciler_enabled: bool = os.getenv("RECONCILER_ENABLED", "true").lower() in ("true", "1", "yes")
+    reconciler_interval_seconds: float = float(os.getenv("RECONCILER_INTERVAL_SECONDS", "60.0"))
+    reconciler_max_datasets_per_cycle: int = int(os.getenv("RECONCILER_MAX_DATASETS_PER_CYCLE", "50"))
+    reconciler_max_artifacts_per_cycle: int = int(os.getenv("RECONCILER_MAX_ARTIFACTS_PER_CYCLE", "200"))
+    reconciler_max_retries: int = int(os.getenv("RECONCILER_MAX_RETRIES", "5"))
+    reconciler_retry_base_backoff_seconds: float = float(
+        os.getenv("RECONCILER_RETRY_BASE_BACKOFF_SECONDS", "1.0")
+    )
+    reconciler_retry_max_backoff_seconds: float = float(
+        os.getenv("RECONCILER_RETRY_MAX_BACKOFF_SECONDS", "60.0")
+    )
+    reconciler_min_artifact_age_seconds: float = float(
+        os.getenv("RECONCILER_MIN_ARTIFACT_AGE_SECONDS", "0.0")
+    )
+    reconciler_shutdown_timeout_seconds: float = float(
+        os.getenv("RECONCILER_SHUTDOWN_TIMEOUT_SECONDS", "10.0")
+    )
+
     # --- Upload limits ---
     max_upload_bytes: int = int(os.getenv("MAX_UPLOAD_MB", "50")) * 1024 * 1024
     upload_preview_limit: int = int(os.getenv("UPLOAD_PREVIEW_LIMIT", "100"))
@@ -99,7 +121,7 @@ class _Settings:
     # Comma-separated list.  Use "*" only during local dev; set explicit
     # origins in production via CORS_ORIGINS or CORS_ALLOWED_ORIGINS env var.
     cors_origins: List[str] = _env_list("CORS_ORIGINS", os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173"))
-    cors_allow_credentials: bool = os.getenv("CORS_ALLOW_CREDENTIALS", "false").lower() == "true"
+    cors_allow_credentials: bool = os.getenv("CORS_ALLOW_CREDENTIALS", "false" if "*" in _env_list("CORS_ORIGINS", "") else "true").lower() == "true"
 
     def __init__(self):
         # Validate CORS in production

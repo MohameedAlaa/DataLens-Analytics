@@ -1,5 +1,12 @@
-import React, { useMemo, memo, useState, useCallback } from 'react';
+import React, { useMemo, memo, useState, useCallback, useRef, useEffect } from 'react';
 import { useData } from '../../context/DataContext';
+import { useWorkspaceView } from '../../context/WorkspaceViewContext';
+import {
+  CHART_PALETTE,
+  CHART_SERIES_COLORS,
+  CORRELATION_COLORS,
+  CHART_TOOLTIP_STYLE,
+} from '../../utils/chartTokens';
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   PieChart, Pie, Cell, AreaChart, Area, ScatterChart, Scatter, ZAxis,
@@ -10,30 +17,18 @@ import {
   TrendingUp, PieChart as PieIcon, BarChart3, ScatterChart as ScatterIcon,
   Table as TableIcon, Layers, Activity, GitBranch, Grid3x3, Sigma,
   ChevronDown,
+  Filter,
+  X,
+  ArrowRight,
 } from 'lucide-react';
 import AdvancedDataTable from './AdvancedDataTable';
+import ActiveFilterStatusBar from './ActiveFilterStatusBar';
+import ChartContextPopover from './ChartContextPopover';
+import PinButton from '../Reports/PinButton';
 
-// ── Palette ──────────────────────────────────────────────────────────────────
-const PALETTE = [
-  '#d4f237', // Acid Lime (Primary)
-  '#e06d53', // Warm Terracotta (Secondary)
-  '#f5f4ef', // Warm Ivory
-  '#f59e0b', // Muted Amber
-  '#14b8a6', // Olive Teal
-  '#a1a1aa', // Flint Gray
-  '#d97706', // Warm Ochre
-  '#c8573d', // Dark Rust
-];
-
-const TOOLTIP_STYLE = {
-  backgroundColor: '#181a1f',
-  borderColor: 'rgba(255, 255, 255, 0.12)',
-  borderRadius: '0.75rem',
-  fontSize: '11px',
-  color: '#f5f4ef',
-  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.05)',
-  padding: '8px 12px',
-};
+// ── Palette (Gate C1.1 Chart Data Series Palette — separated from Acid Lime CTA) ─
+const PALETTE = CHART_PALETTE;
+const TOOLTIP_STYLE = CHART_TOOLTIP_STYLE;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -55,6 +50,7 @@ function buildHistogram(rows, col, bins = 20) {
     bin: `${(min + i * binSize).toFixed(1)}`,
     count: 0,
     range: [min + i * binSize, min + (i + 1) * binSize],
+    isLastBin: i === bins - 1,
   }));
   vals.forEach(v => {
     const idx = Math.min(bins - 1, Math.floor((v - min) / binSize));
@@ -71,13 +67,17 @@ function boxStats(rows, col) {
   const median = vals[Math.floor(vals.length * 0.5)];
   const q3 = vals[Math.floor(vals.length * 0.75)];
   const iqr = q3 - q1;
+  const lowerFence = q1 - 1.5 * iqr;
+  const upperFence = q3 + 1.5 * iqr;
+  const outliersCount = vals.filter(v => v < lowerFence || v > upperFence).length;
   return {
     col,
-    min: Math.max(vals[0], q1 - 1.5 * iqr),
+    min: Math.max(vals[0], lowerFence),
     q1, median, q3,
-    max: Math.min(vals[vals.length - 1], q3 + 1.5 * iqr),
-    lowerFence: q1 - 1.5 * iqr,
-    upperFence: q3 + 1.5 * iqr,
+    max: Math.min(vals[vals.length - 1], upperFence),
+    lowerFence,
+    upperFence,
+    outliersCount,
   };
 }
 
@@ -115,24 +115,24 @@ function buildHeatmapCells(rows, numericCols) {
   return cells;
 }
 
-/** Interpolate terracotta-lime for correlation values [-1, 1] */
+/** Interpolate terracotta-teal for correlation values [-1, 1] */
 function corrColor(val) {
   if (val >= 0) {
     const t = val;
-    return `rgba(212,242,55,${0.12 + t * 0.7})`;   // acid lime
+    return `rgba(45,212,191,${0.14 + t * 0.68})`;  // Analytical Teal positive
   }
   const t = -val;
-  return `rgba(224,109,83,${0.12 + t * 0.7})`;    // warm terracotta
+  return `rgba(224,109,83,${0.14 + t * 0.68})`;    // Warm Terracotta negative
 }
 
 // ── Shared card wrapper ───────────────────────────────────────────────────────
-function ChartCard({ id, title, icon: Icon, iconColor, badge, accentClass, children, selector }) {
+function ChartCard({ id, title, icon: Icon, iconColor, badge, accentClass, children, selector, pinArtifact }) {
   return (
     <div
       id={id}
-      className={`p-4 sm:p-5 rounded-2xl border border-surface-border bg-surface-card/90
-        flex flex-col space-y-3.5 shadow-card transition-all duration-200
-        hover:border-surface-borderStrong hover:shadow-elevated ${accentClass || ''}`}
+      className={`p-4 sm:p-5 rounded-xl border border-surface-border bg-surface-card
+        flex flex-col space-y-3.5 transition-colors duration-150
+        hover:border-surface-borderStrong ${accentClass || ''}`}
     >
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 text-xs font-bold text-content-primary">
@@ -146,7 +146,17 @@ function ChartCard({ id, title, icon: Icon, iconColor, badge, accentClass, child
             </span>
           )}
         </div>
-        {selector}
+        <div className="flex items-center gap-2">
+          {selector}
+          {pinArtifact && (
+            <PinButton
+              itemType="chart"
+              title={pinArtifact.title || title}
+              payload={pinArtifact.payload}
+              size="sm"
+            />
+          )}
+        </div>
       </div>
       {children}
     </div>
@@ -198,6 +208,10 @@ function NumericTrendChart({ rows, numericColumns }) {
       iconColor="bg-brand-500/10 text-brand-400 border-brand-500/20"
       accentClass="hover:border-brand-500/20"
       selector={<ColSelect value={active} options={numericColumns} onChange={setCol} />}
+      pinArtifact={data.length ? {
+        title: `Trend — ${active}`,
+        payload: { chart_type: 'trend', selected_columns: [active], data_points: data.slice(0, 300) }
+      } : null}
     >
       <div className="h-56 w-full">
         {data.length ? (
@@ -205,15 +219,15 @@ function NumericTrendChart({ rows, numericColumns }) {
             <AreaChart data={data} margin={{ top: 4, right: 8, left: -22, bottom: 0 }}>
               <defs>
                 <linearGradient id="trendGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#d4f237" stopOpacity={0.5} />
-                  <stop offset="95%" stopColor="#d4f237" stopOpacity={0} />
+                  <stop offset="5%" stopColor={CHART_SERIES_COLORS.teal} stopOpacity={0.45} />
+                  <stop offset="95%" stopColor={CHART_SERIES_COLORS.teal} stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid stroke="#27272a" strokeDasharray="3 3" />
-              <XAxis dataKey="i" stroke="#71717a" fontSize={9} tickLine={false} label={{ value: `row (sampled)`, position: 'insideBottomRight', offset: -4, fontSize: 8, fill: '#71717a' }} />
-              <YAxis stroke="#71717a" fontSize={9} tickLine={false} />
+              <XAxis dataKey="i" stroke="#9494a3" fontSize={10} tickLine={false} label={{ value: `row (sampled)`, position: 'insideBottomRight', offset: -4, fontSize: 9, fill: '#9494a3' }} />
+              <YAxis stroke="#9494a3" fontSize={10} tickLine={false} />
               <Tooltip contentStyle={TOOLTIP_STYLE} formatter={v => [v.toFixed(2), active]} />
-              <Area type="monotone" dataKey="v" stroke="#d4f237" strokeWidth={1.5} fillOpacity={1} fill="url(#trendGrad)" dot={false} />
+              <Area type="monotone" dataKey="v" stroke={CHART_SERIES_COLORS.teal} strokeWidth={1.75} fillOpacity={1} fill="url(#trendGrad)" dot={false} />
             </AreaChart>
           </ResponsiveContainer>
         ) : <EmptyChart message="No numeric data available." />}
@@ -223,7 +237,7 @@ function NumericTrendChart({ rows, numericColumns }) {
 }
 
 // ── CHART 2 — Histogram ───────────────────────────────────────────────────────
-function HistogramChart({ rows, numericColumns }) {
+function HistogramChart({ rows, numericColumns, onMarkClick, isolatedSlice, chartFilter }) {
   const [col, setCol] = useState(numericColumns[0] || '');
   const active = col || numericColumns[0];
 
@@ -236,6 +250,10 @@ function HistogramChart({ rows, numericColumns }) {
       iconColor="bg-terracotta-500/10 text-terracotta-400 border-terracotta-500/20"
       accentClass="hover:border-terracotta-500/20"
       selector={<ColSelect value={active} options={numericColumns} onChange={setCol} accent="terracotta" />}
+      pinArtifact={bins.length ? {
+        title: `Histogram — ${active}`,
+        payload: { chart_type: 'histogram', selected_columns: [active], data_points: bins }
+      } : null}
     >
       <div className="h-56 w-full">
         {bins.length ? (
@@ -245,7 +263,60 @@ function HistogramChart({ rows, numericColumns }) {
               <XAxis dataKey="bin" stroke="#71717a" fontSize={8} tickLine={false} interval="preserveStartEnd" />
               <YAxis stroke="#71717a" fontSize={9} tickLine={false} />
               <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v, n, p) => [v, `freq [${Number(p.payload.range?.[0]).toFixed(1)}, ${Number(p.payload.range?.[1]).toFixed(1)})`]} />
-              <Bar dataKey="count" fill="#e06d53" radius={[2, 2, 0, 0]} maxBarSize={32} />
+              <Bar
+                dataKey="count"
+                fill="#e06d53"
+                radius={[2, 2, 0, 0]}
+                maxBarSize={32}
+                isAnimationActive={false}
+                data-testid="histogram-bar"
+                onClick={(entry, idx, e) => {
+                  const b = entry?.payload || entry || bins[idx];
+                  if (b && onMarkClick && b.count > 0) {
+                    onMarkClick({
+                      chartType: 'histogram',
+                      column: active,
+                      range: b.range,
+                      isLastBin: Boolean(b.isLastBin),
+                      binLabel: b.bin,
+                      rowCount: b.count,
+                      totalRows: rows.length,
+                      label: `${active}: ${Number(b.range[0]).toFixed(1)} - ${Number(b.range[1]).toFixed(1)}`,
+                      event: e || (typeof window !== 'undefined' ? window.event : null),
+                    });
+                  }
+                }}
+              >
+                {bins.map((b, i) => {
+                  const isSelected = (chartFilter?.chartType === 'histogram' && chartFilter?.column === active && chartFilter?.range?.[0] === b.range?.[0]) ||
+                                     (isolatedSlice?.chartType === 'histogram' && isolatedSlice?.column === active && isolatedSlice?.range?.[0] === b.range?.[0]);
+                  return (
+                    <Cell
+                      key={i}
+                      fill={isSelected ? CHART_SERIES_COLORS.blue : CHART_SERIES_COLORS.terracotta}
+                      stroke={isSelected ? '#ffffff' : undefined}
+                      strokeWidth={isSelected ? 1.5 : 0}
+                      className="cursor-pointer hover:opacity-80 transition-opacity"
+                      onClick={(e) => {
+                        e.stopPropagation?.();
+                        if (onMarkClick && b.count > 0) {
+                          onMarkClick({
+                      chartType: 'histogram',
+                      column: active,
+                      range: b.range,
+                      isLastBin: Boolean(b.isLastBin),
+                      binLabel: b.bin,
+                            rowCount: b.count,
+                            totalRows: rows.length,
+                            label: `${active}: ${Number(b.range[0]).toFixed(1)} - ${Number(b.range[1]).toFixed(1)}`,
+                            event: e,
+                          });
+                        }
+                      }}
+                    />
+                  );
+                })}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         ) : <EmptyChart message="Insufficient numeric data for histogram." />}
@@ -255,7 +326,7 @@ function HistogramChart({ rows, numericColumns }) {
 }
 
 // ── CHART 3 — Scatter Plot ────────────────────────────────────────────────────
-function ScatterPlotChart({ rows, numericColumns }) {
+function ScatterPlotChart({ rows, numericColumns, onMarkClick, isolatedSlice, chartFilter }) {
   const [colX, setColX] = useState(numericColumns[0] || '');
   const [colY, setColY] = useState(numericColumns[1] || numericColumns[0] || '');
   const activeX = colX || numericColumns[0];
@@ -264,7 +335,7 @@ function ScatterPlotChart({ rows, numericColumns }) {
   const data = useMemo(() => {
     if (!activeX || !activeY || !rows.length) return [];
     return sampleRows(rows, 400)
-      .map(r => ({ x: Number(r[activeX]), y: Number(r[activeY]) }))
+      .map((r, idx) => ({ id: idx, x: Number(r[activeX]), y: Number(r[activeY]), raw: r }))
       .filter(d => Number.isFinite(d.x) && Number.isFinite(d.y));
   }, [activeX, activeY, rows]);
 
@@ -281,6 +352,10 @@ function ScatterPlotChart({ rows, numericColumns }) {
           <ColSelect value={activeY} options={numericColumns} onChange={setColY} accent="brand" />
         </div>
       }
+      pinArtifact={data.length ? {
+        title: `Scatter — ${activeX} vs ${activeY}`,
+        payload: { chart_type: 'scatter', selected_columns: [activeX, activeY], data_points: data.slice(0, 300) }
+      } : null}
     >
       <div className="h-56 w-full">
         {data.length ? (
@@ -289,9 +364,77 @@ function ScatterPlotChart({ rows, numericColumns }) {
               <CartesianGrid stroke="#27272a" strokeDasharray="3 3" />
               <XAxis dataKey="x" type="number" name={activeX} stroke="#71717a" fontSize={9} tickLine={false} />
               <YAxis dataKey="y" type="number" name={activeY} stroke="#71717a" fontSize={9} tickLine={false} />
-              <ZAxis range={[12, 12]} />
+              <ZAxis range={[24, 24]} />
               <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ strokeDasharray: '3 3' }} formatter={(v, n) => [Number(v).toFixed(2), n]} />
-              <Scatter data={data} fill="#d4f237" fillOpacity={0.65} />
+              <Scatter
+                data={data}
+                fill={CHART_SERIES_COLORS.teal}
+                fillOpacity={0.78}
+                isAnimationActive={false}
+                data-testid="scatter-points"
+                onClick={(node, e) => {
+                  const pt = node?.payload || node;
+                  if (pt && onMarkClick && pt.x !== undefined && pt.y !== undefined) {
+                    const matchingRows = (Number.isFinite(pt.x) && Number.isFinite(pt.y))
+                      ? rows.filter(r => {
+                          const vx = Number(r[activeX]);
+                          const vy = Number(r[activeY]);
+                          return Number.isFinite(vx) && Number.isFinite(vy) && vx === pt.x && vy === pt.y;
+                        })
+                      : [];
+                    const matchingCount = matchingRows.length;
+                    onMarkClick({
+                      chartType: 'scatter',
+                      columnX: activeX,
+                      columnY: activeY,
+                      x: pt.x,
+                      y: pt.y,
+                      rowCount: matchingCount,
+                      totalRows: rows.length,
+                      label: `(${activeX}: ${pt.x}, ${activeY}: ${pt.y})`,
+                      event: e || (typeof window !== 'undefined' ? window.event : null),
+                    });
+                  }
+                }}
+              >
+                {data.map((pt, i) => {
+                  const isSelected = (chartFilter?.chartType === 'scatter' && chartFilter?.columnX === activeX && chartFilter?.x === pt.x && chartFilter?.y === pt.y) ||
+                                     (isolatedSlice?.chartType === 'scatter' && isolatedSlice?.columnX === activeX && isolatedSlice?.x === pt.x && isolatedSlice?.y === pt.y);
+                  return (
+                    <Cell
+                      key={i}
+                      fill={isSelected ? CHART_SERIES_COLORS.terracotta : CHART_SERIES_COLORS.teal}
+                      stroke={isSelected ? '#ffffff' : undefined}
+                      strokeWidth={isSelected ? 1.5 : 0}
+                      className="cursor-pointer hover:opacity-100 transition-opacity"
+                      onClick={(e) => {
+                        e.stopPropagation?.();
+                        if (onMarkClick) {
+                          const matchingRows = (Number.isFinite(pt.x) && Number.isFinite(pt.y))
+                            ? rows.filter(r => {
+                                const vx = Number(r[activeX]);
+                                const vy = Number(r[activeY]);
+                                return Number.isFinite(vx) && Number.isFinite(vy) && vx === pt.x && vy === pt.y;
+                              })
+                            : [];
+                          const matchingCount = matchingRows.length;
+                          onMarkClick({
+                            chartType: 'scatter',
+                            columnX: activeX,
+                            columnY: activeY,
+                            x: pt.x,
+                            y: pt.y,
+                            rowCount: matchingCount,
+                            totalRows: rows.length,
+                            label: `(${activeX}: ${pt.x}, ${activeY}: ${pt.y})`,
+                            event: e,
+                          });
+                        }
+                      }}
+                    />
+                  );
+                })}
+              </Scatter>
             </ScatterChart>
           </ResponsiveContainer>
         ) : <EmptyChart message="Select two different numeric columns." />}
@@ -301,7 +444,7 @@ function ScatterPlotChart({ rows, numericColumns }) {
 }
 
 // ── CHART 4 — Categorical Bar ─────────────────────────────────────────────────
-function CategoricalBarChart({ rows, catColumns }) {
+function CategoricalBarChart({ rows, catColumns, onMarkClick, isolatedSlice, chartFilter }) {
   const [col, setCol] = useState(catColumns[0] || '');
   const active = col || catColumns[0];
 
@@ -322,6 +465,10 @@ function CategoricalBarChart({ rows, catColumns }) {
       iconColor="bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
       accentClass="hover:border-emerald-500/20"
       selector={<ColSelect value={active} options={catColumns} onChange={setCol} accent="emerald" />}
+      pinArtifact={data.length ? {
+        title: `Distribution — ${active}`,
+        payload: { chart_type: 'bar', selected_columns: [active], data_points: data }
+      } : null}
     >
       <div className="h-56 w-full">
         {data.length ? (
@@ -331,8 +478,55 @@ function CategoricalBarChart({ rows, catColumns }) {
               <XAxis type="number" stroke="#64748b" fontSize={9} tickLine={false} />
               <YAxis type="category" dataKey="name" stroke="#64748b" fontSize={8} tickLine={false} width={90} tick={{ fill: '#94a3b8' }} />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
-              <Bar dataKey="value" radius={[0, 3, 3, 0]} maxBarSize={20}>
-                {data.map((_, i) => <Cell key={i} fill={PALETTE[i % PALETTE.length]} />)}
+              <Bar
+                dataKey="value"
+                radius={[0, 3, 3, 0]}
+                maxBarSize={20}
+                isAnimationActive={false}
+                data-testid="categorical-bar"
+                onClick={(entry, idx, e) => {
+                  const d = entry?.payload || entry || data[idx];
+                  if (d && onMarkClick) {
+                    onMarkClick({
+                      chartType: 'categorical',
+                      column: active,
+                      value: d.name,
+                      rowCount: d.value,
+                      totalRows: rows.length,
+                      label: `${active}: ${d.name}`,
+                      event: e || (typeof window !== 'undefined' ? window.event : null),
+                    });
+                  }
+                }}
+              >
+                {data.map((entry, i) => {
+                  const isSelected = (chartFilter?.chartType === 'categorical' && chartFilter?.column === active && chartFilter?.value === entry.name) ||
+                                     (isolatedSlice?.chartType === 'categorical' && isolatedSlice?.column === active && isolatedSlice?.value === entry.name);
+                  const baseColor = PALETTE[i % PALETTE.length];
+                  return (
+                    <Cell
+                      key={i}
+                      fill={isSelected ? CHART_SERIES_COLORS.terracotta : baseColor}
+                      stroke={isSelected ? '#ffffff' : undefined}
+                      strokeWidth={isSelected ? 1.5 : 0}
+                      className="cursor-pointer hover:opacity-80 transition-opacity"
+                      onClick={(e) => {
+                        e.stopPropagation?.();
+                        if (onMarkClick) {
+                          onMarkClick({
+                            chartType: 'categorical',
+                            column: active,
+                            value: entry.name,
+                            rowCount: entry.value,
+                            totalRows: rows.length,
+                            label: `${active}: ${entry.name}`,
+                            event: e,
+                          });
+                        }
+                      }}
+                    />
+                  );
+                })}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
@@ -373,6 +567,10 @@ function PieChartCard({ rows, catColumns }) {
       iconColor="bg-amber-500/10 text-amber-400 border-amber-500/20"
       accentClass="hover:border-amber-500/20"
       selector={<ColSelect value={active} options={catColumns} onChange={setCol} accent="amber" />}
+      pinArtifact={data.length ? {
+        title: `Segments — ${active}`,
+        payload: { chart_type: 'donut', selected_columns: [active], data_points: data }
+      } : null}
     >
       <div className="h-56 w-full">
         {data.length ? (
@@ -414,6 +612,10 @@ function BoxPlotChart({ rows, numericColumns }) {
       iconColor="bg-rose-500/10 text-rose-400 border-rose-500/20"
       accentClass="hover:border-rose-500/20"
       badge={`${data.length} columns`}
+      pinArtifact={data.length ? {
+        title: 'Box Plot — IQR Distribution',
+        payload: { chart_type: 'box', selected_columns: cols, data_points: data }
+      } : null}
     >
       <div className="h-56 w-full">
         {data.length ? (
@@ -434,7 +636,7 @@ function BoxPlotChart({ rows, numericColumns }) {
                   return (
                     <div style={{ ...TOOLTIP_STYLE, padding: '8px 12px', border: '1px solid #334155' }}>
                       <p style={{ fontWeight: 700, marginBottom: 4 }}>{d.col}</p>
-                      {[['Min', d.min], ['Q1', d.q1], ['Median', d.median], ['Q3', d.q3], ['Max', d.max]].map(([k, v]) => (
+                      {[['Min', d.min], ['Q1', d.q1], ['Median', d.median], ['Q3', d.q3], ['Max', d.max], ['Lower Fence', d.lowerFence], ['Upper Fence', d.upperFence], ...(d.outliersCount > 0 ? [['Outliers (IQR)', d.outliersCount]] : [])].map(([k, v]) => (
                         <p key={k} style={{ margin: '1px 0' }}><span style={{ color: '#94a3b8' }}>{k}: </span>{Number(v).toFixed(2)}</p>
                       ))}
                     </div>
@@ -471,6 +673,11 @@ function BoxPlotChart({ rows, numericColumns }) {
             <span className="w-2 h-2 rounded-sm" style={{ background: PALETTE[i % PALETTE.length], opacity: 0.8 }} />
             <span className="truncate max-w-[80px]">{d.col}</span>
             <span className="text-content-muted">M={Number(d.median).toFixed(1)}</span>
+            {d.outliersCount > 0 && (
+              <span className="text-[10px] text-rose-400 font-mono bg-rose-500/10 px-1 rounded border border-rose-500/20" title={`Tukey IQR outliers: ${d.outliersCount} points`}>
+                {d.outliersCount} out
+              </span>
+            )}
           </div>
         ))}
       </div>
@@ -534,11 +741,11 @@ function CorrelationHeatmap({ rows, numericColumns }) {
               })}
             </div>
           ))}
-          {/* Color scale legend */}
+          {/* Color scale legend (Analytical Teal positive / Terracotta negative) */}
           <div className="flex items-center gap-2 mt-2 px-1">
-            <span className="text-[9px] text-terracotta-400 font-mono">−1</span>
-            <div className="h-1.5 flex-1 rounded" style={{ background: 'linear-gradient(to right, rgba(224,109,83,0.8), rgba(32,36,44,0.6), rgba(212,242,55,0.8))' }} />
-            <span className="text-[9px] text-brand-400 font-mono">+1</span>
+            <span className="text-[11px] text-terracotta-400 font-mono">−1 (Negative r)</span>
+            <div className="h-1.5 flex-1 rounded" style={{ background: `linear-gradient(to right, ${CORRELATION_COLORS.negative}, rgba(32,36,44,0.6), ${CORRELATION_COLORS.positive})` }} />
+            <span className="text-[11px] text-teal-400 font-mono">+1 (Positive r)</span>
           </div>
         </div>
       </div>
@@ -570,6 +777,10 @@ function RadarProfileChart({ rows, numericColumns }) {
       iconColor="bg-brand-500/10 text-brand-400 border-brand-500/20"
       accentClass="hover:border-brand-500/20"
       badge="normalized"
+      pinArtifact={data.length ? {
+        title: 'Numeric Profile (Radar)',
+        payload: { chart_type: 'radar', selected_columns: cols, data_points: data }
+      } : null}
     >
       <div className="h-56 w-full">
         {data.length >= 3 ? (
@@ -578,7 +789,7 @@ function RadarProfileChart({ rows, numericColumns }) {
               <PolarGrid stroke="#27272a" />
               <PolarAngleAxis dataKey="col" tick={{ fill: '#71717a', fontSize: 9 }} />
               <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fill: '#71717a', fontSize: 8 }} />
-              <Radar name="Mean %" dataKey="pct" stroke="#d4f237" fill="#d4f237" fillOpacity={0.25} strokeWidth={2} />
+              <Radar name="Mean %" dataKey="pct" stroke={CHART_SERIES_COLORS.teal} fill={CHART_SERIES_COLORS.teal} fillOpacity={0.25} strokeWidth={2} />
               <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v, _, p) => [`${v}% (mean: ${p.payload.mean})`, p.payload.col]} />
             </RadarChart>
           </ResponsiveContainer>
@@ -651,23 +862,134 @@ function AnalyticsSummaryCards({ rows, numericColumns, catColumns }) {
       {stats.map((stat) => (
         <div
           key={stat.label}
-          className="rounded-2xl border border-surface-border bg-surface-card/90 p-4 shadow-card hover:shadow-elevated hover:border-surface-borderStrong transition-all duration-150"
+          className="rounded-2xl border border-surface-border bg-surface-card/90 p-4 shadow-card hover:shadow-elevated hover:border-surface-borderStrong transition-all duration-150 flex flex-col justify-between"
         >
-          <p className="label-caps">{stat.label}</p>
-          <p className={`mt-1.5 text-xl font-bold font-mono tracking-tight ${stat.highlight || 'text-content-primary'}`}>
-            {stat.value}
-          </p>
-          <p className="mt-1 text-[11px] text-content-secondary">{stat.hint}</p>
+          <div className="flex items-center justify-between gap-1">
+            <p className="label-caps">{stat.label}</p>
+            <PinButton
+              itemType="metric"
+              title={stat.label}
+              payload={{ label: stat.label, value: stat.value, benchmark: stat.hint }}
+              size="xs"
+            />
+          </div>
+          <div>
+            <p className={`mt-1.5 text-xl font-bold font-mono tracking-tight ${stat.highlight || 'text-content-primary'}`}>
+              {stat.value}
+            </p>
+            <p className="mt-1 text-[11px] text-content-secondary">{stat.hint}</p>
+          </div>
         </div>
       ))}
     </div>
   );
 }
 
+// Sentinel for "no prior filter on this column"
+const NO_FILTER = '__DL_NO_FILTER__';
+
+// Helper to revert any columns affected by an existing chartFilter
+function revertChartColumns(currentFilters, activeChartFilter, baselineMap) {
+  if (!activeChartFilter || !baselineMap) return { ...currentFilters };
+  const cols = activeChartFilter.chartType === 'scatter'
+    ? [activeChartFilter.columnX, activeChartFilter.columnY]
+    : [activeChartFilter.column];
+
+  const next = { ...currentFilters };
+  cols.forEach(col => {
+    if (col && Object.prototype.hasOwnProperty.call(baselineMap, col)) {
+      if (baselineMap[col] === NO_FILTER || baselineMap[col] === undefined) {
+        delete next[col];
+      } else {
+        next[col] = baselineMap[col];
+      }
+    }
+  });
+  return next;
+}
+
+// Helper to determine if the active chartFilter predicate is still intact within global filters
+export function isChartFilterIntact(currentFilters, activeChartFilter) {
+  if (!activeChartFilter || !currentFilters || typeof currentFilters !== 'object') {
+    return false;
+  }
+
+  // 1. Categorical Mark Selection: Must remain an array containing strictly [activeChartFilter.value]
+  if (activeChartFilter.chartType === 'categorical') {
+    const colVal = currentFilters[activeChartFilter.column];
+    return (
+      Array.isArray(colVal) &&
+      colVal.length === 1 &&
+      String(colVal[0]) === String(activeChartFilter.value)
+    );
+  }
+
+  // 2. Histogram Bin Selection: Numeric range must strictly match the bin interval
+  if (activeChartFilter.chartType === 'histogram') {
+    const colVal = currentFilters[activeChartFilter.column];
+    if (!colVal || typeof colVal !== 'object') return false;
+    const [lo, hi] = activeChartFilter.range;
+    if (activeChartFilter.isLastBin) {
+      return colVal['>='] === lo && colVal['<='] === hi;
+    }
+    return colVal['>='] === lo && colVal['<'] === hi;
+  }
+
+  // 3. Scatter Point Selection: Both columnX and columnY must strictly match point coordinates
+  if (activeChartFilter.chartType === 'scatter') {
+    const valX = currentFilters[activeChartFilter.columnX];
+    const valY = currentFilters[activeChartFilter.columnY];
+    if (!valX || !valY || typeof valX !== 'object' || typeof valY !== 'object') return false;
+    const matchX = valX['>='] === activeChartFilter.x && valX['<='] === activeChartFilter.x;
+    const matchY = valY['>='] === activeChartFilter.y && valY['<='] === activeChartFilter.y;
+    return matchX && matchY;
+  }
+
+  return false;
+}
+
 // ── MAIN DASHBOARD ────────────────────────────────────────────────────────────
-export default memo(function Dashboard() {
-  const { datasetInfo, filteredData } = useData();
+export default memo(function Dashboard({ onPrefillCopilot, isCopilotDocked = false }) {
+  const chartGridClass = isCopilotDocked
+    ? 'grid grid-cols-1 2xl:grid-cols-2 gap-5'
+    : 'grid grid-cols-1 xl:grid-cols-2 gap-5';
+  const { activeTab, setActiveTab } = useWorkspaceView();
+  const { datasetInfo, filteredData, filters = {}, applyFilters, resetFilters, loading } = useData();
   const rows = filteredData || [];
+
+  const [popoverState, setPopoverState] = useState({
+    isOpen: false,
+    anchorPosition: null,
+    selection: null,
+  });
+  const [chartFilter, setChartFilter] = useState(null);
+  const [isolatedSlice, setIsolatedSlice] = useState(null);
+  const previousFiltersRef = useRef(null);
+  const chartRequestSeqRef = useRef(0);
+  const pendingChartFilterRef = useRef(null);
+
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
+  const chartFilterRef = useRef(chartFilter);
+  chartFilterRef.current = chartFilter;
+
+  // Reset chart filter, isolation, and baseline when active dataset changes
+  useEffect(() => {
+    ++chartRequestSeqRef.current;
+    setChartFilter(null);
+    setIsolatedSlice(null);
+    previousFiltersRef.current = null;
+    pendingChartFilterRef.current = null;
+    setPopoverState({ isOpen: false, anchorPosition: null, selection: null });
+  }, [datasetInfo?.dataset_id]);
+
+  // Synchronize chartFilter lifecycle with centralized filters
+  useEffect(() => {
+    if (chartFilter && !isChartFilterIntact(filters, chartFilter)) {
+      setChartFilter(null);
+      previousFiltersRef.current = null;
+    }
+  }, [filters, chartFilter]);
 
   const numericColumns = datasetInfo?.numeric_columns || [];
   const catColumns = datasetInfo?.categorical_columns || [];
@@ -675,89 +997,515 @@ export default memo(function Dashboard() {
   const hasCat = catColumns.length > 0;
   const hasMultiNum = numericColumns.length >= 2;
 
+  // Handle Mark Click
+  const handleMarkClick = useCallback((markData) => {
+    const evt = markData.event;
+    let anchor = { x: 300, y: 300 };
+    if (typeof window !== 'undefined') {
+      anchor = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    }
+    if (evt) {
+      if (typeof evt.clientX === 'number' && typeof evt.clientY === 'number' && (evt.clientX > 0 || evt.clientY > 0)) {
+        anchor = { x: evt.clientX, y: evt.clientY };
+      } else if (evt.currentTarget?.getBoundingClientRect) {
+        const rect = evt.currentTarget.getBoundingClientRect();
+        anchor = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      } else if (evt.target?.getBoundingClientRect) {
+        const rect = evt.target.getBoundingClientRect();
+        anchor = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      }
+    }
+    setPopoverState({
+      isOpen: true,
+      anchorPosition: anchor,
+      selection: markData,
+    });
+  }, []);
+
+  // Action 1: Filter table to this segment (sequential chart filter lifecycle & baseline restoration)
+  const handleFilterTable = useCallback(async (sel) => {
+    if (!sel) return;
+
+    // 1. If a chart filter was already active, revert its affected columns back to their pre-chart baseline
+    let workingFilters = { ...filters };
+    if (chartFilter && previousFiltersRef.current) {
+      workingFilters = revertChartColumns(workingFilters, chartFilter, previousFiltersRef.current);
+    }
+
+    // 2. Identify target column(s) for the new chart selection
+    const targetCols = sel.chartType === 'scatter'
+      ? [sel.columnX, sel.columnY]
+      : [sel.column];
+
+    // 3. Capture baseline for the target column(s) from workingFilters
+    const newBaseline = {};
+    targetCols.forEach(col => {
+      if (col) {
+        if (Object.prototype.hasOwnProperty.call(workingFilters, col)) {
+          newBaseline[col] = workingFilters[col];
+        } else {
+          newBaseline[col] = NO_FILTER;
+        }
+      }
+    });
+
+    // 4. Construct nextFilters applying the new chart filter predicate
+    const nextFilters = { ...workingFilters };
+    if (sel.chartType === 'categorical') {
+      const existing = nextFilters[sel.column];
+      if (Array.isArray(existing) && existing.includes(sel.value)) {
+        nextFilters[sel.column] = [sel.value];
+      } else {
+        nextFilters[sel.column] = [sel.value];
+      }
+    } else if (sel.chartType === 'histogram') {
+      let effLo = sel.range[0];
+      let effHi = sel.range[1];
+      const existing = nextFilters[sel.column];
+      if (existing && typeof existing === 'object') {
+        if (Array.isArray(existing.range)) {
+          effLo = Math.max(effLo, existing.range[0]);
+          effHi = Math.min(effHi, existing.range[1]);
+        }
+        if (existing['>='] != null) effLo = Math.max(effLo, existing['>=']);
+        if (existing['>'] != null) effLo = Math.max(effLo, existing['>']);
+        if (existing['<='] != null) effHi = Math.min(effHi, existing['<=']);
+        if (existing['<'] != null) effHi = Math.min(effHi, existing['<']);
+      }
+      if (sel.isLastBin) {
+        nextFilters[sel.column] = { '>=': effLo, '<=': effHi };
+      } else {
+        nextFilters[sel.column] = { '>=': effLo, '<': effHi };
+      }
+    } else if (sel.chartType === 'scatter') {
+      let effLoX = sel.x;
+      let effHiX = sel.x;
+      const existingX = nextFilters[sel.columnX];
+      if (existingX && typeof existingX === 'object') {
+        if (Array.isArray(existingX.range)) {
+          effLoX = Math.max(effLoX, existingX.range[0]);
+          effHiX = Math.min(effHiX, existingX.range[1]);
+        }
+        if (existingX['>='] != null) effLoX = Math.max(effLoX, existingX['>=']);
+        if (existingX['<='] != null) effHiX = Math.min(effHiX, existingX['<=']);
+      }
+
+      let effLoY = sel.y;
+      let effHiY = sel.y;
+      const existingY = nextFilters[sel.columnY];
+      if (existingY && typeof existingY === 'object') {
+        if (Array.isArray(existingY.range)) {
+          effLoY = Math.max(effLoY, existingY.range[0]);
+          effHiY = Math.min(effHiY, existingY.range[1]);
+        }
+        if (existingY['>='] != null) effLoY = Math.max(effLoY, existingY['>=']);
+        if (existingY['<='] != null) effHiY = Math.min(effHiY, existingY['<=']);
+      }
+
+      nextFilters[sel.columnX] = { '>=': effLoX, '<=': effHiX };
+      nextFilters[sel.columnY] = { '>=': effLoY, '<=': effHiY };
+    }
+
+    // 5. Register pending activation with monotonic sequence counter
+    const seq = ++chartRequestSeqRef.current;
+    pendingChartFilterRef.current = {
+      seq,
+      selection: sel,
+      baseline: newBaseline,
+    };
+
+    // 6. Submit via DataContext applyFilters
+    let success = false;
+    try {
+      if (typeof applyFilters === 'function') {
+        success = await applyFilters(nextFilters);
+      }
+    } catch {
+      success = false;
+    }
+
+    // 7. Activate ONLY if this request is still the latest and committed successfully
+    if (seq === chartRequestSeqRef.current) {
+      if (success) {
+        setChartFilter(sel);
+        previousFiltersRef.current = newBaseline;
+      } else {
+        // Replacement resolved unsuccessfully; revalidate currently active chart selection against latest committed filters
+        const currentFilters = filtersRef.current || filters;
+        const currentActive = chartFilterRef.current || chartFilter;
+        if (currentActive && !isChartFilterIntact(currentFilters, currentActive)) {
+          setChartFilter(null);
+          previousFiltersRef.current = null;
+        }
+      }
+      pendingChartFilterRef.current = null;
+    }
+
+    setTimeout(() => {
+      const tableEl = document.getElementById('dataset') || document.querySelector('[data-testid="advanced-data-table"]');
+      if (tableEl) {
+        tableEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 120);
+  }, [filters, chartFilter, applyFilters]);
+
+  // Action 2: Ask Copilot about this segment
+  const handleAskCopilot = useCallback((sel) => {
+    if (!sel) return;
+    const filename = datasetInfo?.filename || 'dataset';
+    let prompt = '';
+    const total = rows.length;
+    const count = typeof sel.rowCount === 'number' ? sel.rowCount : 0;
+    const pct = total > 0 ? ((count / total) * 100).toFixed(1) : '0';
+
+    if (sel.chartType === 'categorical') {
+      prompt = `Analyze the segment where '${sel.column}' is '${sel.value}' in dataset '${filename}'. There are ${count.toLocaleString()} matching rows out of ${total.toLocaleString()} (${pct}% of total). What key trends, patterns, or anomalies stand out in this slice?`;
+    } else if (sel.chartType === 'histogram') {
+      const intervalNotation = sel.isLastBin
+        ? `[${Number(sel.range[0]).toFixed(1)}, ${Number(sel.range[1]).toFixed(1)}]`
+        : `[${Number(sel.range[0]).toFixed(1)}, ${Number(sel.range[1]).toFixed(1)})`;
+      prompt = `Analyze the segment where '${sel.column}' is in the range ${intervalNotation} in dataset '${filename}'. This bin contains ${count.toLocaleString()} matching rows out of ${total.toLocaleString()} (${pct}% of total). What does this distribution indicate, and are there notable outliers or correlations within this range?`;
+    } else if (sel.chartType === 'scatter') {
+      const rowPlural = count === 1 ? '1 row' : `${count.toLocaleString()} rows`;
+      prompt = `Analyze the data point near (${sel.columnX} = ${sel.x}, ${sel.columnY} = ${sel.y}) representing ${rowPlural} in dataset '${filename}'. How does this point compare to the overall distribution of ${sel.columnX} vs ${sel.columnY}, and does it represent an outlier or cluster?`;
+    } else {
+      prompt = `Analyze the selected segment (${sel.label}) in dataset '${filename}' (${count.toLocaleString()} matching rows).`;
+    }
+
+    if (typeof onPrefillCopilot === 'function') {
+      onPrefillCopilot(prompt);
+    } else if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('datalens:prefill-copilot', { detail: { prompt } }));
+      const inputEl = document.getElementById('copilot-input') || document.querySelector('[data-testid="copilot-input"]');
+      if (inputEl) {
+        inputEl.value = prompt;
+        inputEl.focus();
+      }
+    }
+  }, [datasetInfo, rows.length, onPrefillCopilot]);
+
+  // Action 3: Isolate this slice
+  const handleIsolateSlice = useCallback((sel) => {
+    setIsolatedSlice(sel);
+  }, []);
+
+  const handleExitIsolation = useCallback(() => {
+    setIsolatedSlice(null);
+  }, []);
+
+  // Clear chart filter (restoring previous column filter baseline)
+  const handleClearChartFilter = useCallback(() => {
+    if (!chartFilter) return;
+    ++chartRequestSeqRef.current;
+    const nextFilters = revertChartColumns(filters, chartFilter, previousFiltersRef.current);
+    previousFiltersRef.current = null;
+    pendingChartFilterRef.current = null;
+    setChartFilter(null);
+    if (typeof applyFilters === 'function') {
+      applyFilters(nextFilters);
+    }
+  }, [chartFilter, filters, applyFilters]);
+
+  // Clear all filters, visual isolation, and chart drilldown
+  const handleClearAllFilters = useCallback(async () => {
+    ++chartRequestSeqRef.current;
+    setChartFilter(null);
+    previousFiltersRef.current = null;
+    pendingChartFilterRef.current = null;
+    setIsolatedSlice(null);
+    if (typeof resetFilters === 'function') {
+      await resetFilters();
+    }
+  }, [resetFilters]);
+
+  // In-memory isolation slice
+  const isolatedRows = useMemo(() => {
+    if (!isolatedSlice) return rows;
+    if (isolatedSlice.chartType === 'categorical') {
+      return rows.filter((r) => String(r[isolatedSlice.column]) === String(isolatedSlice.value));
+    }
+    if (isolatedSlice.chartType === 'histogram') {
+      const [lo, hi] = isolatedSlice.range;
+      const isLastBin = Boolean(isolatedSlice.isLastBin);
+      return rows.filter((r) => {
+        const val = Number(r[isolatedSlice.column]);
+        if (!Number.isFinite(val)) return false;
+        return isLastBin ? (val >= lo && val <= hi) : (val >= lo && val < hi);
+      });
+    }
+    if (isolatedSlice.chartType === 'scatter') {
+      if (!Number.isFinite(isolatedSlice.x) || !Number.isFinite(isolatedSlice.y)) {
+        return [];
+      }
+      return rows.filter((r) => {
+        const vx = Number(r[isolatedSlice.columnX]);
+        const vy = Number(r[isolatedSlice.columnY]);
+        return Number.isFinite(vx) && Number.isFinite(vy) &&
+          vx === isolatedSlice.x && vy === isolatedSlice.y;
+      });
+    }
+    return rows;
+  }, [isolatedSlice, rows]);
+
   if (!datasetInfo) return <DashboardEmpty />;
+
+  const otherRows = isolatedSlice ? isolatedRows : rows;
+
+  const showOverviewChart = activeTab === 'overview';
+  const showVisualizations = activeTab === 'visualizations' || activeTab === 'all';
+  const showTable = activeTab === 'dataset' || activeTab === 'all';
 
   return (
     <div id="analytics" className="space-y-6">
       <div id="overview" className="h-0 w-full" />
 
-      <div className="space-y-3">
-        <SectionHeader icon={Grid3x3} label="Analytics Overview" />
-        <AnalyticsSummaryCards rows={rows} numericColumns={numericColumns} catColumns={catColumns} />
-      </div>
-
-      <div id="visualizations" className="space-y-3">
-        <SectionHeader icon={BarChart3} label="Core Visualizations" />
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-          {hasNumeric ? (
-            <NumericTrendChart rows={rows} numericColumns={numericColumns} />
-          ) : (
-            <div className="p-5 rounded-2xl border border-surface-border bg-surface-card body-xs text-content-secondary flex items-center justify-center italic">
-              No numeric columns available for trend analysis.
+      {/* Chart Drill-down and Isolation Indicator Bar */}
+      {(chartFilter || isolatedSlice) && (
+        <div className="flex flex-wrap items-center gap-3 p-3 rounded-xl border border-surface-border bg-surface-card">
+          {chartFilter && (
+            <div
+              data-testid="chart-filter-indicator"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-brand-500/30 bg-brand-500/10 text-brand-300 text-xs font-medium"
+            >
+              <Filter className="w-3.5 h-3.5 text-brand-400" />
+              <span className="text-content-secondary">Table Filter:</span>
+              <span className="font-mono font-semibold text-content-primary">{chartFilter.label}</span>
+              <button
+                type="button"
+                data-testid="clear-chart-filter-btn"
+                onClick={handleClearChartFilter}
+                className="ml-1 p-0.5 rounded hover:bg-brand-500/20 text-brand-400 hover:text-brand-200 transition-colors"
+                title="Clear chart filter"
+                aria-label="Clear active chart filter"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             </div>
           )}
 
-          {hasNumeric ? (
-            <HistogramChart rows={rows} numericColumns={numericColumns} />
-          ) : (
-            <div className="p-5 rounded-2xl border border-surface-border bg-surface-card body-xs text-content-secondary flex items-center justify-center italic">
-              No numeric columns available for histograms.
-            </div>
-          )}
-
-          {hasMultiNum ? (
-            <ScatterPlotChart rows={rows} numericColumns={numericColumns} />
-          ) : hasNumeric ? (
-            <NumericTrendChart rows={rows} numericColumns={numericColumns} />
-          ) : (
-            <div className="p-5 rounded-2xl border border-surface-border bg-surface-card body-xs text-content-secondary flex items-center justify-center italic">
-              No numeric columns available for scatter plot.
-            </div>
-          )}
-
-          {hasCat ? (
-            <CategoricalBarChart rows={rows} catColumns={catColumns} />
-          ) : hasNumeric ? (
-            <HistogramChart rows={rows} numericColumns={[...numericColumns].reverse()} />
-          ) : (
-            <div className="p-5 rounded-2xl border border-surface-border bg-surface-card body-xs text-content-secondary flex items-center justify-center italic">
-              No categorical columns available.
+          {isolatedSlice && (
+            <div
+              data-testid="chart-isolation-banner"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-terracotta-500/30 bg-terracotta-500/10 text-terracotta-200 text-xs font-medium"
+            >
+              <Layers className="w-3.5 h-3.5 text-terracotta-400" />
+              <span>
+                Isolated Slice: <span className="font-mono font-bold text-white">{isolatedSlice.label}</span>
+                <span className="ml-1.5 text-terracotta-300/80">({isolatedRows.length} of {rows.length} rows)</span>
+              </span>
+              <button
+                type="button"
+                data-testid="exit-isolation-btn"
+                onClick={handleExitIsolation}
+                className="ml-2 px-2 py-0.5 rounded-lg bg-terracotta-500/20 hover:bg-terracotta-500/30 border border-terracotta-500/40 text-terracotta-300 hover:text-white font-mono text-[11px] font-bold transition-colors flex items-center gap-1"
+              >
+                <X className="w-3 h-3" />
+                Exit Isolation
+              </button>
             </div>
           )}
         </div>
-      </div>
+      )}
 
-      <div className="space-y-3">
-        <SectionHeader icon={PieIcon} label="Proportions & Spread" />
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-          {hasCat ? (
-            <PieChartCard rows={rows} catColumns={catColumns} />
-          ) : hasNumeric ? (
-            <BoxPlotChart rows={rows} numericColumns={numericColumns} />
-          ) : null}
+      {/* DL-GAP-10: Persistent Active Filter Status Bar */}
+      <ActiveFilterStatusBar
+        filters={filters}
+        datasetInfo={datasetInfo}
+        chartFilter={chartFilter}
+        onClearChartFilter={handleClearChartFilter}
+        onApplyFilters={applyFilters}
+        onClearAllFilters={handleClearAllFilters}
+        loading={loading}
+      />
 
-          {hasNumeric ? (
-            <BoxPlotChart rows={rows} numericColumns={numericColumns} />
-          ) : hasCat ? (
-            <CategoricalBarChart rows={rows} catColumns={catColumns} />
-          ) : null}
-        </div>
-      </div>
-
-      {hasMultiNum && (
-        <div className="space-y-3">
-          <SectionHeader icon={GitBranch} label="Correlations & Profiles" />
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-            <CorrelationHeatmap rows={rows} numericColumns={numericColumns} />
-            <RadarProfileChart rows={rows} numericColumns={numericColumns} />
+      {/* Focused Overview: Single Above-the-Fold Primary Visualization + Summary */}
+      {showOverviewChart && (
+        <div id="visualizations" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <SectionHeader icon={BarChart3} label="Primary Visualizations & Summary" />
+            <button
+              type="button"
+              onClick={() => setActiveTab('visualizations')}
+              className="btn-secondary min-h-[32px] text-xs"
+              data-testid="overview-all-charts-btn"
+            >
+              <span>All Charts</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <div className={isCopilotDocked ? 'grid grid-cols-1 2xl:grid-cols-2 gap-5' : 'grid grid-cols-1 xl:grid-cols-2 gap-5'}>
+            {hasCat ? (
+              <CategoricalBarChart
+                rows={isolatedSlice?.chartType === 'categorical' ? rows : otherRows}
+                catColumns={catColumns}
+                onMarkClick={handleMarkClick}
+                isolatedSlice={isolatedSlice}
+                chartFilter={chartFilter}
+              />
+            ) : hasNumeric ? (
+              <NumericTrendChart rows={otherRows} numericColumns={numericColumns} />
+            ) : (
+              <EmptyChart message="No numeric or categorical columns available for primary chart." />
+            )}
+            {hasCat && hasNumeric && (
+              <NumericTrendChart rows={otherRows} numericColumns={numericColumns} />
+            )}
+          </div>
+          <div id="analytics-overview-header" tabIndex={-1} className="focus:outline-none space-y-3">
+            <SectionHeader icon={Grid3x3} label="Filtered Slice Summary" />
+            <AnalyticsSummaryCards rows={isolatedSlice ? isolatedRows : rows} numericColumns={numericColumns} catColumns={catColumns} />
           </div>
         </div>
       )}
 
-      <div id="dataset" className="space-y-3">
-        <SectionHeader icon={TableIcon} label="Filtered Dataset Browser" />
-        <AdvancedDataTable />
-      </div>
+      {/* Focused Visualizations View (All 3 chartGridClass containers preserved) */}
+      {showVisualizations && (
+        <div className="space-y-6">
+          {activeTab === 'visualizations' && (
+            <div>
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-content-primary">
+                Visualizations · {datasetInfo.filename || 'Active Dataset'}
+              </h1>
+              <p className="text-xs text-content-secondary mt-0.5">
+                Multi-series charts use the Colorblind-Safe Categorical Palette (Teal, Blue, Ivory, Terracotta)
+              </p>
+            </div>
+          )}
+
+          <div id="visualizations" className="space-y-3">
+            <SectionHeader icon={BarChart3} label="Core Visualizations" />
+            <div className={chartGridClass}>
+              {hasNumeric ? (
+                <NumericTrendChart rows={otherRows} numericColumns={numericColumns} />
+              ) : (
+                <div className="p-5 rounded-xl border border-surface-border bg-surface-card body-xs text-content-secondary flex items-center justify-center italic">
+                  No numeric columns available for trend analysis.
+                </div>
+              )}
+
+              {hasNumeric ? (
+                <HistogramChart
+                  rows={isolatedSlice?.chartType === 'histogram' ? rows : otherRows}
+                  numericColumns={numericColumns}
+                  onMarkClick={handleMarkClick}
+                  isolatedSlice={isolatedSlice}
+                  chartFilter={chartFilter}
+                />
+              ) : (
+                <div className="p-5 rounded-xl border border-surface-border bg-surface-card body-xs text-content-secondary flex items-center justify-center italic">
+                  No numeric columns available for histograms.
+                </div>
+              )}
+
+              {hasMultiNum ? (
+                <ScatterPlotChart
+                  rows={isolatedSlice?.chartType === 'scatter' ? rows : otherRows}
+                  numericColumns={numericColumns}
+                  onMarkClick={handleMarkClick}
+                  isolatedSlice={isolatedSlice}
+                  chartFilter={chartFilter}
+                />
+              ) : hasNumeric ? (
+                <NumericTrendChart rows={otherRows} numericColumns={numericColumns} />
+              ) : (
+                <div className="p-5 rounded-xl border border-surface-border bg-surface-card body-xs text-content-secondary flex items-center justify-center italic">
+                  No numeric columns available for scatter plot.
+                </div>
+              )}
+
+              {hasCat ? (
+                <CategoricalBarChart
+                  rows={isolatedSlice?.chartType === 'categorical' ? rows : otherRows}
+                  catColumns={catColumns}
+                  onMarkClick={handleMarkClick}
+                  isolatedSlice={isolatedSlice}
+                  chartFilter={chartFilter}
+                />
+              ) : hasNumeric ? (
+                <HistogramChart
+                  rows={rows}
+                  numericColumns={[...numericColumns].reverse()}
+                  onMarkClick={handleMarkClick}
+                  isolatedSlice={isolatedSlice}
+                  chartFilter={chartFilter}
+                />
+              ) : (
+                <div className="p-5 rounded-xl border border-surface-border bg-surface-card body-xs text-content-secondary flex items-center justify-center italic">
+                  No categorical columns available.
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <SectionHeader icon={PieIcon} label="Proportions & Spread" />
+            <div className={chartGridClass}>
+              {hasCat ? (
+                <PieChartCard rows={otherRows} catColumns={catColumns} />
+              ) : hasNumeric ? (
+                <BoxPlotChart rows={otherRows} numericColumns={numericColumns} />
+              ) : null}
+
+              {hasNumeric ? (
+                <BoxPlotChart rows={otherRows} numericColumns={numericColumns} />
+              ) : hasCat ? (
+                <CategoricalBarChart
+                  rows={isolatedSlice?.chartType === 'categorical' ? rows : otherRows}
+                  catColumns={catColumns}
+                  onMarkClick={handleMarkClick}
+                  isolatedSlice={isolatedSlice}
+                  chartFilter={chartFilter}
+                />
+              ) : null}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <SectionHeader icon={GitBranch} label="Correlations & Profiles" />
+            <div className={chartGridClass}>
+              {hasMultiNum ? (
+                <>
+                  <CorrelationHeatmap rows={otherRows} numericColumns={numericColumns} />
+                  <RadarProfileChart rows={otherRows} numericColumns={numericColumns} />
+                </>
+              ) : (
+                <div className="p-5 rounded-xl border border-surface-border bg-surface-card body-xs text-content-secondary flex items-center justify-center">
+                  Correlations and multi-column Radar Profiles require at least 2 numeric columns (current dataset has {numericColumns.length}).
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Focused Data Table View */}
+      {showTable && (
+        <div id="dataset" className="space-y-3">
+          {activeTab === 'dataset' && (
+            <div>
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-content-primary">
+                Data Table · {datasetInfo.filename || 'Active Dataset'}
+              </h1>
+              <p className="text-xs text-content-secondary mt-0.5">
+                Interactive row explorer, sorting, column statistics, and filtered CSV export
+              </p>
+            </div>
+          )}
+          <SectionHeader icon={TableIcon} label="Filtered Dataset Browser" />
+          <AdvancedDataTable />
+        </div>
+      )}
+
+      {/* Contextual Popover for Drill-Down Actions */}
+      <ChartContextPopover
+        isOpen={popoverState.isOpen}
+        anchorPosition={popoverState.anchorPosition}
+        selection={popoverState.selection}
+        onFilterTable={handleFilterTable}
+        onAskCopilot={handleAskCopilot}
+        onIsolateSlice={handleIsolateSlice}
+        onClose={() => setPopoverState({ isOpen: false, anchorPosition: null, selection: null })}
+      />
     </div>
   );
 });

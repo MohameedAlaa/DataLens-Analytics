@@ -93,6 +93,37 @@ test('chatSafety: normalizeAssistantResponse handles citations defensive parsing
   assert.equal(normalized.analytics, null);
 });
 
+test('chatSafety: normalizeAssistantResponse preserves canonical backend citation schema', () => {
+  const backendResponse = {
+    answer: 'Sales records for Bob retrieved.',
+    citations: [
+      {
+        chunk_id: 'ds-101_chunk_7fa',
+        dataset_id: 'ds-101',
+        text: 'name,sales\nBob,500',
+        row_start: 0,
+        row_end: 3,
+        filename: 'sales.csv',
+        source: 'Sheet1',
+      },
+    ],
+    analytics: null,
+    mode: 'rag',
+    dataset_id: 'ds-101',
+  };
+
+  const normalized = normalizeAssistantResponse(backendResponse, 'ds-101');
+  assert.equal(normalized.citations.length, 1);
+  const citation = normalized.citations[0];
+  assert.equal(citation.chunk_id, 'ds-101_chunk_7fa');
+  assert.equal(citation.row_start, 0);
+  assert.equal(citation.row_end, 3);
+  assert.equal(citation.filename, 'sales.csv');
+  assert.equal(citation.source, 'Sheet1');
+  assert.equal(citation.text, 'name,sales\nBob,500');
+});
+
+
 test('chatSafety: stale async response discarded when dataset switched', () => {
   let currentDatasetId = 'ds-NEW';
   const inFlightRequestDatasetId = 'ds-OLD';
