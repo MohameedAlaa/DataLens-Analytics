@@ -1,0 +1,397 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="DataLens Analytics — Quantitative Observatory and Hybrid Intelligence Platform">
+  <defs>
+    <!-- Deep Graphite Canvas & Radial Illumination -->
+    <linearGradient id="bgCanvas" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0e1014" />
+      <stop offset="55%" stop-color="#111215" />
+      <stop offset="100%" stop-color="#161920" />
+    </linearGradient>
+
+    <radialGradient id="prismAura" cx="68%" cy="50%" r="36%">
+      <stop offset="0%" stop-color="#d4f237" stop-opacity="0.22" />
+      <stop offset="42%" stop-color="#d4f237" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#111215" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="terracottaAura" cx="90%" cy="76%" r="26%">
+      <stop offset="0%" stop-color="#e06d53" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#111215" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Optical Prism Facet Gradients -->
+    <linearGradient id="prismFaceLeft" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d4f237" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#1b2028" stop-opacity="0.72" />
+    </linearGradient>
+
+    <linearGradient id="prismFaceRight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f5f4ef" stop-opacity="0.18" />
+      <stop offset="60%" stop-color="#20252f" stop-opacity="0.58" />
+      <stop offset="100%" stop-color="#e06d53" stop-opacity="0.22" />
+    </linearGradient>
+
+    <linearGradient id="prismEdgeLime" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ecfccb" />
+      <stop offset="50%" stop-color="#d4f237" />
+      <stop offset="100%" stop-color="#a3c415" />
+    </linearGradient>
+
+    <linearGradient id="signalBeamIn" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f5f4ef" stop-opacity="0.05" />
+      <stop offset="70%" stop-color="#f5f4ef" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#d4f237" stop-opacity="0.92" />
+    </linearGradient>
+
+    <linearGradient id="rayLime" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#d4f237" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#d4f237" stop-opacity="0.18" />
+    </linearGradient>
+
+    <linearGradient id="rayIvory" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f5f4ef" stop-opacity="0.88" />
+      <stop offset="100%" stop-color="#f5f4ef" stop-opacity="0.16" />
+    </linearGradient>
+
+    <linearGradient id="rayTerracotta" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#e06d53" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#e06d53" stop-opacity="0.16" />
+    </linearGradient>
+
+    <linearGradient id="topHairline" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#d4f237" stop-opacity="0" />
+      <stop offset="30%" stop-color="#d4f237" stop-opacity="0.55" />
+      <stop offset="70%" stop-color="#f5f4ef" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#e06d53" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Soft Glow Filter -->
+    <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <filter id="nodeGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="2.6" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <!-- Architectural Coordinate Dot Pattern -->
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.9" fill="#f5f4ef" fill-opacity="0.06" />
+    </pattern>
+
+    <clipPath id="frameClip">
+      <rect x="8" y="8" width="1264" height="344" rx="16" />
+    </clipPath>
+  </defs>
+
+  <style>
+    .sans {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    @keyframes flowSignal {
+      0% { stroke-dashoffset: 180; opacity: 0.35; }
+      50% { opacity: 1; }
+      100% { stroke-dashoffset: 0; opacity: 0.35; }
+    }
+
+    @keyframes flowOut {
+      0% { stroke-dashoffset: 220; }
+      100% { stroke-dashoffset: 0; }
+    }
+
+    @keyframes prismPulse {
+      0%, 100% { opacity: 0.72; transform: translateY(0px); }
+      50% { opacity: 1; transform: translateY(-2px); }
+    }
+
+    @keyframes nodeBreath {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 1; }
+    }
+
+    @keyframes ringDrift {
+      0% { stroke-dashoffset: 0; }
+      100% { stroke-dashoffset: 96; }
+    }
+
+    @keyframes barRise {
+      0%, 100% { opacity: 0.78; }
+      50% { opacity: 1; }
+    }
+
+    .signal-flow-1 {
+      stroke-dasharray: 18 26;
+      animation: flowSignal 3.6s linear infinite;
+    }
+    .signal-flow-2 {
+      stroke-dasharray: 22 22;
+      animation: flowSignal 2.9s linear infinite;
+      animation-delay: -0.9s;
+    }
+    .signal-flow-3 {
+      stroke-dasharray: 14 28;
+      animation: flowSignal 4.1s linear infinite;
+      animation-delay: -1.7s;
+    }
+
+    .ray-pulse-1 {
+      stroke-dasharray: 16 28;
+      animation: flowOut 3.2s linear infinite;
+    }
+    .ray-pulse-2 {
+      stroke-dasharray: 14 30;
+      animation: flowOut 3.8s linear infinite;
+      animation-delay: -1.1s;
+    }
+    .ray-pulse-3 {
+      stroke-dasharray: 12 26;
+      animation: flowOut 4.4s linear infinite;
+      animation-delay: -2.1s;
+    }
+
+    .prism-group {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: prismPulse 5.2s ease-in-out infinite;
+    }
+
+    .orbit-ring {
+      stroke-dasharray: 6 10;
+      animation: ringDrift 14s linear infinite;
+    }
+
+    .node-a { animation: nodeBreath 3.4s ease-in-out infinite; }
+    .node-b { animation: nodeBreath 4.2s ease-in-out infinite; animation-delay: -1.4s; }
+    .node-c { animation: nodeBreath 3.9s ease-in-out infinite; animation-delay: -2.3s; }
+    .bar-glow { animation: barRise 3.2s ease-in-out infinite; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .signal-flow-1, .signal-flow-2, .signal-flow-3,
+      .ray-pulse-1, .ray-pulse-2, .ray-pulse-3,
+      .prism-group, .orbit-ring,
+      .node-a, .node-b, .node-c, .bar-glow {
+        animation: none !important;
+      }
+    }
+  </style>
+
+  <!-- Outer Rounded Canvas -->
+  <g clip-path="url(#frameClip)">
+    <rect x="8" y="8" width="1264" height="344" fill="url(#bgCanvas)" />
+    <rect x="8" y="8" width="1264" height="344" fill="url(#dotGrid)" />
+    <rect x="8" y="8" width="1264" height="344" fill="url(#prismAura)" />
+    <rect x="8" y="8" width="1264" height="344" fill="url(#terracottaAura)" />
+
+    <!-- Subtle Architectural Grid Lines -->
+    <g stroke="#ffffff" stroke-opacity="0.04" stroke-width="1">
+      <line x1="620" y1="8" x2="620" y2="352" />
+      <line x1="876" y1="8" x2="876" y2="352" />
+      <line x1="8" y1="68" x2="1272" y2="68" />
+      <line x1="8" y1="292" x2="1272" y2="292" />
+    </g>
+
+    <!-- Specular Top Hairline -->
+    <rect x="120" y="8" width="1040" height="1.5" fill="url(#topHairline)" />
+
+    <!-- ══ TOP MICRO-TELEMETRY BAR ══ -->
+    <g class="mono" font-size="10.5" letter-spacing="1.4" fill="#9494a3">
+      <circle cx="52" cy="39" r="3.5" fill="#d4f237" filter="url(#nodeGlow)" />
+      <text x="66" y="43" fill="#d4f237" font-weight="600">QUANTITATIVE OBSERVATORY</text>
+      <text x="278" y="43" fill="#525866">/</text>
+      <text x="292" y="43">HYBRID PANDAS + GEMINI 2.5 RAG</text>
+      <text x="1226" y="43" text-anchor="end" fill="#9494a3">VECTOR-SPACE · 768-DIM</text>
+    </g>
+
+    <!-- ══ LEFT ZONE: BRAND LOCKUP & CORE THESIS ══ -->
+    <g transform="translate(48, 92)">
+      <!-- Authentic DataLens Optical-D Brand Mark (from DataLensLogo.jsx) -->
+      <g transform="translate(0, 0) scale(0.95)">
+        <rect x="-8" y="-8" width="80" height="80" rx="16" fill="#181a1f" stroke="#ffffff" stroke-opacity="0.11" stroke-width="1.2" />
+        <path
+          d="M 9 7 L 32 7 A 25 25 0 0 1 39.6 55.82 L 39.6 45.05 A 16.5 16.5 0 0 0 29.5 15.5 L 7 15.5 L 7 9 Q 7 7 9 7 Z"
+          fill="#d4f237"
+        />
+        <rect x="7" y="28.5" width="7.5" height="28.5" rx="1.35" fill="#f5f4ef" />
+        <rect x="18" y="23.5" width="7.5" height="33.5" rx="1.35" fill="#f5f4ef" />
+        <rect x="29" y="18.5" width="7.5" height="38.5" rx="1.35" fill="#f5f4ef" />
+      </g>
+
+      <!-- Title Lockup -->
+      <text x="90" y="31" class="sans" font-size="38" font-weight="800" letter-spacing="-0.8" fill="#f5f4ef">
+        DataLens <tspan font-weight="400" fill="#b0b0bb">Analytics</tspan>
+      </text>
+      <text x="91" y="59" class="mono" font-size="12.5" letter-spacing="0.4" fill="#d4f237">
+        DETERMINISTIC COMPUTATION  ·  CITATION-GROUNDED RAG  ·  PREDICTIVE ML
+      </text>
+
+      <!-- Concise Positioning Copy -->
+      <text x="0" y="106" class="sans" font-size="15.5" fill="#b0b0bb">
+        Full-stack dataset intelligence routing exact aggregations to Pandas
+      </text>
+      <text x="0" y="129" class="sans" font-size="15.5" fill="#b0b0bb">
+        and open-ended inquiries to ChromaDB + Gemini 2.5 Flash row citations.
+      </text>
+
+      <!-- Capability Telemetry Pills -->
+      <g transform="translate(0, 158)" class="mono" font-size="10.5" font-weight="600" letter-spacing="0.8">
+        <rect x="0" y="0" width="174" height="28" rx="7" fill="#181a1f" stroke="#d4f237" stroke-opacity="0.38" />
+        <circle cx="15" cy="14" r="3" fill="#d4f237" />
+        <text x="27" y="18" fill="#f5f4ef">ZERO-DRIFT MATH</text>
+
+        <rect x="186" y="0" width="182" height="28" rx="7" fill="#181a1f" stroke="#ffffff" stroke-opacity="0.14" />
+        <circle cx="201" cy="14" r="3" fill="#f5f4ef" />
+        <text x="213" y="18" fill="#f5f4ef">1-BASED CITATIONS</text>
+
+        <rect x="380" y="0" width="150" height="28" rx="7" fill="#181a1f" stroke="#e06d53" stroke-opacity="0.42" />
+        <circle cx="395" cy="14" r="3" fill="#e06d53" />
+        <text x="407" y="18" fill="#f5f4ef">SCIKIT-LEARN ML</text>
+      </g>
+    </g>
+
+    <!-- ══ RIGHT ZONE: OPTICAL PRISM SPLITTING TABULAR SIGNALS INTO VECTOR NODES ══ -->
+    <g transform="translate(620, 0)">
+      <!-- Left Incoming Tabular Matrix / Signal Rails -->
+      <g transform="translate(26, 128)">
+        <!-- Mini Tabular Frame -->
+        <rect x="0" y="0" width="96" height="104" rx="8" fill="#161920" stroke="#ffffff" stroke-opacity="0.11" />
+        <text x="11" y="18" class="mono" font-size="8.5" letter-spacing="0.8" fill="#9494a3">CSV / XLSX</text>
+        <line x1="0" y1="26" x2="96" y2="26" stroke="#ffffff" stroke-opacity="0.08" />
+
+        <!-- Tabular Signal Rows -->
+        <rect x="10" y="36" width="26" height="6" rx="2" fill="#d4f237" fill-opacity="0.78" />
+        <rect x="42" y="36" width="42" height="6" rx="2" fill="#f5f4ef" fill-opacity="0.24" />
+
+        <rect x="10" y="52" width="38" height="6" rx="2" fill="#f5f4ef" fill-opacity="0.58" />
+        <rect x="54" y="52" width="30" height="6" rx="2" fill="#d4f237" fill-opacity="0.45" />
+
+        <rect x="10" y="68" width="20" height="6" rx="2" fill="#e06d53" fill-opacity="0.8" />
+        <rect x="36" y="68" width="48" height="6" rx="2" fill="#f5f4ef" fill-opacity="0.24" />
+
+        <rect x="10" y="84" width="46" height="6" rx="2" fill="#f5f4ef" fill-opacity="0.4" />
+        <rect x="62" y="84" width="22" height="6" rx="2" fill="#d4f237" fill-opacity="0.55" />
+      </g>
+
+      <!-- Incoming Optical Beams into Prism -->
+      <g fill="none" stroke-linecap="round">
+        <path d="M 122 164 L 222 174" stroke="url(#signalBeamIn)" stroke-width="1.6" />
+        <path d="M 122 180 L 216 180" stroke="url(#signalBeamIn)" stroke-width="2" />
+        <path d="M 122 196 L 222 186" stroke="url(#signalBeamIn)" stroke-width="1.6" />
+
+        <!-- Animated Incoming Telemetry Packets -->
+        <path d="M 122 164 L 222 174" stroke="#d4f237" stroke-width="2.2" class="signal-flow-1" filter="url(#nodeGlow)" />
+        <path d="M 122 180 L 216 180" stroke="#f5f4ef" stroke-width="2.4" class="signal-flow-2" filter="url(#nodeGlow)" />
+        <path d="M 122 196 L 222 186" stroke="#e06d53" stroke-width="2.0" class="signal-flow-3" filter="url(#nodeGlow)" />
+      </g>
+
+      <!-- Orbital Calibration Ellipse around Prism -->
+      <ellipse cx="268" cy="180" rx="88" ry="30" transform="rotate(-18 268 180)" fill="none" stroke="#d4f237" stroke-opacity="0.24" stroke-width="1" class="orbit-ring" />
+      <ellipse cx="268" cy="180" rx="108" ry="38" transform="rotate(14 268 180)" fill="none" stroke="#f5f4ef" stroke-opacity="0.12" stroke-width="1" />
+
+      <!-- Centerpiece: Faceted Geometric Optical Prism -->
+      <g class="prism-group" filter="url(#softGlow)">
+        <!-- Outer Octahedral / Triangular Facets -->
+        <polygon points="268,94 210,180 268,266" fill="url(#prismFaceLeft)" stroke="url(#prismEdgeLime)" stroke-width="1.6" />
+        <polygon points="268,94 326,180 268,266" fill="url(#prismFaceRight)" stroke="#f5f4ef" stroke-opacity="0.65" stroke-width="1.3" />
+        <!-- Internal Refractive Axis & Core Facets -->
+        <line x1="268" y1="94" x2="268" y2="266" stroke="#d4f237" stroke-opacity="0.72" stroke-width="1.2" />
+        <line x1="210" y1="180" x2="326" y2="180" stroke="#f5f4ef" stroke-opacity="0.4" stroke-width="1" />
+        <polygon points="268,128 234,180 268,232 302,180" fill="none" stroke="#d4f237" stroke-opacity="0.45" stroke-width="1" />
+        <!-- Prism Core Refraction Spark -->
+        <circle cx="268" cy="180" r="5" fill="#d4f237" />
+        <circle cx="268" cy="180" r="11" fill="none" stroke="#d4f237" stroke-opacity="0.4" stroke-width="1" />
+      </g>
+
+      <!-- Dispersed Outgoing Rays (Upper: Deterministic Math · Lower: Semantic RAG Nodes) -->
+      <g fill="none" stroke-linecap="round">
+        <!-- Upper Deterministic Branch -->
+        <path d="M 304 162 L 424 108" stroke="url(#rayLime)" stroke-width="1.7" />
+        <path d="M 314 172 L 424 140" stroke="url(#rayLime)" stroke-width="1.3" stroke-opacity="0.75" />
+        <path d="M 304 162 L 424 108" stroke="#d4f237" stroke-width="2.2" class="ray-pulse-1" filter="url(#nodeGlow)" />
+
+        <!-- Lower Semantic Vector Branch -->
+        <path d="M 320 184 L 428 206" stroke="url(#rayIvory)" stroke-width="1.6" />
+        <path d="M 312 196 L 444 252" stroke="url(#rayTerracotta)" stroke-width="1.5" />
+        <path d="M 320 184 L 428 206" stroke="#f5f4ef" stroke-width="2.1" class="ray-pulse-2" filter="url(#nodeGlow)" />
+        <path d="M 312 196 L 444 252" stroke="#e06d53" stroke-width="2.0" class="ray-pulse-3" filter="url(#nodeGlow)" />
+      </g>
+
+      <!-- Upper Output Module: Deterministic Pandas Engine Readout -->
+      <g transform="translate(424, 84)">
+        <rect x="0" y="0" width="184" height="82" rx="10" fill="#161920" fill-opacity="0.92" stroke="#d4f237" stroke-opacity="0.34" />
+        <text x="12" y="19" class="mono" font-size="9" font-weight="600" letter-spacing="1" fill="#d4f237">PANDAS EXACT</text>
+        <text x="172" y="19" text-anchor="end" class="mono" font-size="8.5" fill="#9494a3">Σ · μ · σ</text>
+        <line x1="0" y1="27" x2="184" y2="27" stroke="#ffffff" stroke-opacity="0.07" />
+        <!-- Histogram Bars -->
+        <g class="bar-glow">
+          <rect x="14" y="54" width="16" height="18" rx="2.5" fill="#f5f4ef" fill-opacity="0.35" />
+          <rect x="38" y="44" width="16" height="28" rx="2.5" fill="#f5f4ef" fill-opacity="0.58" />
+          <rect x="62" y="36" width="16" height="36" rx="2.5" fill="#d4f237" />
+          <rect x="86" y="48" width="16" height="24" rx="2.5" fill="#f5f4ef" fill-opacity="0.5" />
+          <rect x="110" y="40" width="16" height="32" rx="2.5" fill="#d4f237" fill-opacity="0.72" />
+          <rect x="134" y="57" width="16" height="15" rx="2.5" fill="#e06d53" fill-opacity="0.82" />
+          <rect x="158" y="50" width="14" height="22" rx="2.5" fill="#f5f4ef" fill-opacity="0.32" />
+        </g>
+      </g>
+
+      <!-- Lower Output Module: Semantic RAG Vector Node Constellation -->
+      <g transform="translate(424, 184)">
+        <rect x="0" y="0" width="184" height="94" rx="10" fill="#161920" fill-opacity="0.92" stroke="#ffffff" stroke-opacity="0.14" />
+        <text x="12" y="19" class="mono" font-size="9" font-weight="600" letter-spacing="1" fill="#f5f4ef">SEMANTIC RAG</text>
+        <text x="172" y="19" text-anchor="end" class="mono" font-size="8.5" fill="#e06d53">ROW CITATIONS</text>
+        <line x1="0" y1="27" x2="184" y2="27" stroke="#ffffff" stroke-opacity="0.07" />
+
+        <!-- Connecting Vector Graph Edges -->
+        <g stroke="#f5f4ef" stroke-opacity="0.24" stroke-width="1">
+          <line x1="26" y1="54" x2="64" y2="42" />
+          <line x1="26" y1="54" x2="58" y2="74" />
+          <line x1="64" y1="42" x2="108" y2="52" />
+          <line x1="64" y1="42" x2="58" y2="74" />
+          <line x1="58" y1="74" x2="108" y2="52" />
+          <line x1="58" y1="74" x2="122" y2="78" />
+          <line x1="108" y1="52" x2="156" y2="44" />
+          <line x1="108" y1="52" x2="122" y2="78" />
+          <line x1="122" y1="78" x2="160" y2="72" />
+          <line x1="156" y1="44" x2="160" y2="72" />
+        </g>
+
+        <!-- Glowing Semantic Vector Nodes -->
+        <g filter="url(#nodeGlow)">
+          <circle cx="26" cy="54" r="4.2" fill="#f5f4ef" class="node-a" />
+          <circle cx="64" cy="42" r="5" fill="#d4f237" class="node-b" />
+          <circle cx="58" cy="74" r="3.6" fill="#f5f4ef" class="node-c" />
+          <circle cx="108" cy="52" r="5.5" fill="#d4f237" class="node-a" />
+          <circle cx="108" cy="52" r="10.5" fill="none" stroke="#d4f237" stroke-opacity="0.38" stroke-width="1" />
+          <circle cx="122" cy="78" r="4.2" fill="#e06d53" class="node-b" />
+          <circle cx="156" cy="44" r="3.8" fill="#f5f4ef" class="node-c" />
+          <circle cx="160" cy="72" r="4.6" fill="#e06d53" class="node-a" />
+        </g>
+      </g>
+    </g>
+
+    <!-- ══ BOTTOM TELEMETRY FOOTER ══ -->
+    <g class="mono" font-size="10" letter-spacing="1.1" fill="#9494a3">
+      <text x="48" y="326">FASTAPI · REACT 18 · CHROMADB · POSTGRESQL + ALEMBIC</text>
+      <text x="1226" y="326" text-anchor="end" fill="#d4f237">data-lens-analytics.vercel.app</text>
+    </g>
+  </g>
+
+  <!-- Crisp Outer Border & Corner Precision Reticles -->
+  <rect x="8" y="8" width="1264" height="344" rx="16" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1.2" />
+  <g stroke="#d4f237" stroke-opacity="0.55" stroke-width="1.5" fill="none">
+    <path d="M 22 36 L 22 22 L 36 22" />
+    <path d="M 1244 22 L 1258 22 L 1258 36" />
+    <path d="M 22 324 L 22 338 L 36 338" />
+    <path d="M 1244 338 L 1258 338 L 1258 324" />
+  </g>
+</svg>

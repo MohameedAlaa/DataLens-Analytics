@@ -44,6 +44,12 @@ export default defineConfig(({ mode }) => {
               if (id.includes('lucide-react')) {
                 return 'vendor-icons';
               }
+              if (id.includes('three')) {
+                return 'vendor-three';
+              }
+              if (id.includes('gsap')) {
+                return 'vendor-gsap';
+              }
               if (id.includes('framer-motion')) {
                 return 'vendor-animation';
               }
