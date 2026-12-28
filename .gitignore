@@ -10,9 +10,17 @@ __pycache__/
 *.pyo
 .pytest_cache/
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/
 chroma_db/
 backend/chroma_db/
 *.sqlite3
 dataset_storage/
 backend/dataset_storage/
 .venv
+scratch/
+*.log
+coverage/
+.mypy_cache/
+.ruff_cache/
