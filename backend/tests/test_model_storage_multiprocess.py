@@ -14,6 +14,7 @@ Testing Methodology:
 
 from __future__ import annotations
 
+from collections import Counter
 import multiprocessing as mp
 import os
 from pathlib import Path
@@ -292,10 +293,10 @@ def _worker_replace_same_size_generation(
         engine = ModelStorageEngine(Path(storage_root))
         engine.delete_model(user_id=user_id, dataset_id=dataset_id, model_id=model_id)
 
+        # Same model as G1: only the random generation stamp differs, so sizes stay close to G1's.
+        candidate_pipeline = make_picklable_test_pipeline(alpha=1.281)
         last_meta = None
-        for attempt in range(1, 65):
-            alpha = 1.281 + (attempt * 0.031)
-            candidate_pipeline = make_picklable_test_pipeline(alpha=alpha)
+        for _ in range(64):
             saved_meta = engine.save_model(
                 user_id=user_id,
                 dataset_id=dataset_id,
@@ -882,13 +883,24 @@ class TestModelStorageCrossProcessReliability:
         (often reusing the freed POSIX inode as well).
         Process A resumes and must refuse deletion and preserve G2 intact.
         """
-        engine, user_id, dataset_id, model_id = test_env
+        engine, user_id, dataset_id, _ = test_env
         storage_root_str = str(engine.storage_root)
 
+        # save_model stamps a random UUID, so the compressed size varies by a few bytes per save.
+        # Use a save with the most common size as G1, so Process B can reliably match it.
         pipe_g1 = make_picklable_test_pipeline(alpha=1.281)
-        meta_g1 = engine.save_model(
-            user_id=user_id, dataset_id=dataset_id, model_id=model_id, model_object=pipe_g1
-        )
+        saves = [
+            engine.save_model(
+                user_id=user_id,
+                dataset_id=dataset_id,
+                model_id=str(uuid.uuid4()),
+                model_object=pipe_g1,
+            )
+            for _ in range(32)
+        ]
+        common_size = Counter(m.size_bytes for m in saves).most_common(1)[0][0]
+        meta_g1 = next(m for m in saves if m.size_bytes == common_size)
+        model_id = meta_g1.model_id
         g1_checksum = meta_g1.sha256_checksum
         g1_size = meta_g1.size_bytes
         artifact_path = engine.storage_root / user_id / dataset_id / f"{model_id}.joblib"
