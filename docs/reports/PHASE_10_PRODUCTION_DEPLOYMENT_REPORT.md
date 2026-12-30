@@ -47,7 +47,7 @@ The repository contains legacy adapter stubs in `api/` (`api/index.py`, `api/upl
 
 ## 3. Effective Configuration and Required Environment Variables
 
-All runtime settings are centralized in [backend/config.py](file:///c:/Users/moham/OneDrive/Desktop/AI%20projects/DataLens-Analytics/backend/config.py). Secrets are read exclusively from environment variables or secure deployment vaults.
+All runtime settings are centralized in [`backend/config.py`](../../backend/config.py). Secrets are read exclusively from environment variables or secure deployment vaults.
 
 ### 3.1 Production Environment Variables Audit
 
@@ -300,4 +300,4 @@ npm run build
 
 ---
 *Signed by:* **AI Lead Systems Engineer & Release Gatekeeper**  
-*Verification Artifacts:* [PHASE_10_PRODUCTION_DEPLOYMENT_REPORT.md](file:///c:/Users/moham/OneDrive/Desktop/AI%20projects/DataLens-Analytics/PHASE_10_PRODUCTION_DEPLOYMENT_REPORT.md)
+*Verification Artifacts:* [PHASE_10_PRODUCTION_DEPLOYMENT_REPORT.md](./PHASE_10_PRODUCTION_DEPLOYMENT_REPORT.md)

@@ -1,11 +1,11 @@
 # DataLens Analytics — Phase 08, Mission 03, Step 1
 # Architecture Correction Review & Defensible Revised Plan
 
-**Execution Mode:** STRICT READ-ONLY (Independent Adversarial Architecture Review)  
-**Reviewed Document:** [`mission03_step1_architecture_remediation_plan.md`](file:///C:/Users/moham/OneDrive/Desktop/AI%20projects/DataLens-Analytics/mission03_step1_architecture_remediation_plan.md)  
-**Deliverable:** [`mission03_step1_architecture_correction_review.md`](file:///C:/Users/moham/OneDrive/Desktop/AI%20projects/DataLens-Analytics/mission03_step1_architecture_correction_review.md)  
-**Governance Authority:** `AGENTS.md` (Repository Policy) & Global Agent Skills Protocol  
-**Previous Verdict:** `READY WITH OPEN DECISIONS` (Rejected)  
+**Execution Mode:** STRICT READ-ONLY (Independent Adversarial Architecture Review)
+**Reviewed Document:** [`mission03_step1_architecture_remediation_plan.md`](./mission03_step1_architecture_remediation_plan.md)
+**Deliverable:** [`mission03_step1_architecture_correction_review.md`](./mission03_step1_architecture_correction_review.md)
+**Governance Authority:** `AGENTS.md` (Repository Policy) & Global Agent Skills Protocol
+**Previous Verdict:** `READY WITH OPEN DECISIONS` (Rejected)
 **Corrected Verdict:** **`NOT READY`**
 
 ---

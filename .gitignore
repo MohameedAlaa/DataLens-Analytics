@@ -4,6 +4,8 @@ node_modules
 dist
 .env
 *.env
+.env.local
+.env.*.local
 backend/.env
 __pycache__/
 *.pyc
@@ -16,8 +18,12 @@ Thumbs.db
 chroma_db/
 backend/chroma_db/
 *.sqlite3
+*.dump
+*.bak
 dataset_storage/
 backend/dataset_storage/
+model_storage/
+backend/model_storage/
 .venv
 scratch/
 *.log

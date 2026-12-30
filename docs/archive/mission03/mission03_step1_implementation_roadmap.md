@@ -1,9 +1,9 @@
 # DataLens Analytics — Phase 08, Mission 03, Step 1
 # Ordered Implementation Roadmap (`Gate 0` + `Steps 1–9`)
 
-**Companion Architecture Authority:** [`mission03_step1_final_architecture_baseline.md`](file:///C:/Users/moham/OneDrive/Desktop/AI%20projects/DataLens-Analytics/mission03_step1_final_architecture_baseline.md)  
-**Scope:** Phase 08, Mission 03, Step 1 ONLY (*Process Shutdown Safety & Durable Ingestion Architecture*)  
-**Explicit Exclusion:** **Mission 03 Step 2** (`ComputePermitPool`, ML training concurrency limits) MUST NOT start until Step 1 passes **Step 9** verification gates.  
+**Companion Architecture Authority:** [`mission03_step1_final_architecture_baseline.md`](./mission03_step1_final_architecture_baseline.md)
+**Scope:** Phase 08, Mission 03, Step 1 ONLY (*Process Shutdown Safety & Durable Ingestion Architecture*)
+**Explicit Exclusion:** **Mission 03 Step 2** (`ComputePermitPool`, ML training concurrency limits) MUST NOT start until Step 1 passes **Step 9** verification gates.
 **Execution Status:** **PLANNING ONLY — `D1` (`Render Free, $0/month`) APPROVED; `D1–D6` LOCKED; ZERO IMPLEMENTATION OR TEST EXECUTION PERFORMED**
 
 ---

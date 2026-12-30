@@ -44,9 +44,6 @@ export default defineConfig(({ mode }) => {
               if (id.includes('lucide-react')) {
                 return 'vendor-icons';
               }
-              if (id.includes('framer-motion')) {
-                return 'vendor-animation';
-              }
               if (
                 id.includes('react/') ||
                 id.includes('react-dom/') ||

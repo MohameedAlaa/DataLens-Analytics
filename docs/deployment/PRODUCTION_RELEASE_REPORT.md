@@ -1,4 +1,7 @@
-# DataLens Analytics — Production Release Report
+# DataLens Analytics — Production Release Report (Historical — Phase 12)
+
+> [!NOTE]
+> **Historical Record:** This report documents the Phase 12 release audit from `2026-10-12`. For the active production architecture (Vercel Free + Render Free + Supabase Free), see [`DEPLOYMENT_ARCHITECTURE.md`](./DEPLOYMENT_ARCHITECTURE.md) and [`FINAL_REPOSITORY_HYGIENE_REPORT.md`](./FINAL_REPOSITORY_HYGIENE_REPORT.md).
 
 **Phase:** 12 — Production Deployment & Release Verification  
 **Date:** 2026-10-12  
@@ -10,7 +13,7 @@
 ## 1. Executive Summary & Release Status
 
 During the Phase 12 Step 3 Git Safety Audit, a **critical security finding** was detected in the repository's Git history:
-- An API key was committed to version control in historical commits [`f73f169a`](file:///c:/Users/moham/OneDrive/Desktop/AI%20projects/DataLens-Analytics/backend/.env) (first commit) and [`b6df32e2`](file:///c:/Users/moham/OneDrive/Desktop/AI%20projects/DataLens-Analytics/backend/.env) inside `backend/.env`.
+- An API key was committed to version control in historical commits `f73f169a` (first commit) and `b6df32e2` inside `backend/.env`.
 - While the active working tree has untracked and staged `backend/.env` for removal and enforces `.gitignore`, the secret remains present in the remote Git history on GitHub (`https://github.com/MohameedAlaa/DataLens-Analytics.git`).
 - A cryptographic hash audit confirms that the **currently active local key** (`sha256: e622affa...`) is different from the **leaked legacy historical key** (`sha256: 973c4a2d...`).
 - Per the mandatory security rule: *"If a secret is found in tracked history: STOP and report it. Do not simply delete the current file and pretend history is safe."*
@@ -34,7 +37,7 @@ All application code, automated test suites (93 backend tests, 15 frontend tests
 | **API Base URL** | Build-time Environment Variable | `VITE_API_BASE_URL` (points to Render Backend Web Service) |
 | **CORS Policy** | Strict Whitelist | `CORS_ORIGINS` / `CORS_ALLOWED_ORIGINS` (Wildcards blocked in production) |
 | **Rate Limiting** | slowapi Token Bucket | Upload: 10/min, Chat: 30/min, Filter: 120/min, Default: 60/min |
-| **Blueprint File** | Declarative Render IaC | [`render.yaml`](file:///c:/Users/moham/OneDrive/Desktop/AI%20projects/DataLens-Analytics/render.yaml) (Backend service) |
+| **Blueprint File** | Declarative Render IaC | [`render.yaml`](../../render.yaml) (Backend service) |
 
 ---
 
@@ -141,7 +144,7 @@ If a deployed production release exhibits unexpected behavior:
    - Click **New** > **Blueprint**.
    - Select the `MohameedAlaa/DataLens-Analytics` repository.
    - Enter `GOOGLE_API_KEY` (your private active key) when prompted.
-   - Render will provision the FastAPI web service automatically using [`render.yaml`](file:///c:/Users/moham/OneDrive/Desktop/AI%20projects/DataLens-Analytics/render.yaml).
+   - Render will provision the FastAPI web service automatically using [`render.yaml`](../../render.yaml).
 3. **Deploy Frontend on Vercel:**
    - Import the repository into Vercel.
    - Set **Root Directory** to `frontend`.

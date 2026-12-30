@@ -67,12 +67,12 @@ The repository contains exactly **100 automated tests**:
 - The apparent discrepancy between Phase 8.2 (77 backend tests) and Phase 9 (85 backend tests) is fully reconciled: the 8 new tests in `backend/tests/test_gemini_transport.py` account for the exact difference.
 
 ### Phase 9 Deliverables Catalogue
-1. [`PHASE_9_TEST_STRATEGY_AND_PLAN.md`](file:///c:/Users/moham/OneDrive/Desktop/AI%20projects/DataLens-Analytics/PHASE_9_TEST_STRATEGY_AND_PLAN.md) — Comprehensive STLC test plan, priority matrix, data strategy, and exit rules.
-2. [`PHASE_9_REQUIREMENT_TRACEABILITY_MATRIX.csv`](file:///c:/Users/moham/OneDrive/Desktop/AI%20projects/DataLens-Analytics/PHASE_9_REQUIREMENT_TRACEABILITY_MATRIX.csv) — 32 functional, security, resilience, performance, and deployment requirements linked to test IDs and evidence.
-3. [`PHASE_9_TEST_CASES.md`](file:///c:/Users/moham/OneDrive/Desktop/AI%20projects/DataLens-Analytics/PHASE_9_TEST_CASES.md) — Structured catalogue of 42 test specifications across Unit, Integration, System, and Acceptance levels.
-4. [`PHASE_9_TEST_EXECUTION_REPORT.md`](file:///c:/Users/moham/OneDrive/Desktop/AI%20projects/DataLens-Analytics/PHASE_9_TEST_EXECUTION_REPORT.md) — Exact execution logs, collected counts, command outputs, and level breakdown.
-5. [`PHASE_9_DEFECT_REGISTER.md`](file:///c:/Users/moham/OneDrive/Desktop/AI%20projects/DataLens-Analytics/PHASE_9_DEFECT_REGISTER.md) — Complete tracking of DEF-01 through DEF-05 with root causes, fixes, and retest evidence.
-6. [`PHASE_9_TEST_CYCLE_CLOSURE_REPORT.md`](file:///c:/Users/moham/OneDrive/Desktop/AI%20projects/DataLens-Analytics/PHASE_9_TEST_CYCLE_CLOSURE_REPORT.md) — This formal executive closure document.
+1. [`PHASE_9_TEST_STRATEGY_AND_PLAN.md`](./PHASE_9_TEST_STRATEGY_AND_PLAN.md) — Comprehensive STLC test plan, priority matrix, data strategy, and exit rules.
+2. [`PHASE_9_REQUIREMENT_TRACEABILITY_MATRIX.csv`](./PHASE_9_REQUIREMENT_TRACEABILITY_MATRIX.csv) — 32 functional, security, resilience, performance, and deployment requirements linked to test IDs and evidence.
+3. [`PHASE_9_TEST_CASES.md`](./PHASE_9_TEST_CASES.md) — Structured catalogue of 42 test specifications across Unit, Integration, System, and Acceptance levels.
+4. [`PHASE_9_TEST_EXECUTION_REPORT.md`](./PHASE_9_TEST_EXECUTION_REPORT.md) — Exact execution logs, collected counts, command outputs, and level breakdown.
+5. [`PHASE_9_DEFECT_REGISTER.md`](./PHASE_9_DEFECT_REGISTER.md) — Complete tracking of DEF-01 through DEF-05 with root causes, fixes, and retest evidence.
+6. [`PHASE_9_TEST_CYCLE_CLOSURE_REPORT.md`](./PHASE_9_TEST_CYCLE_CLOSURE_REPORT.md) — This formal executive closure document.
 
 ---
 

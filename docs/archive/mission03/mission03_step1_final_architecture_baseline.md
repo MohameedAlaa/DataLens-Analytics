@@ -1,12 +1,12 @@
 # DataLens Analytics — Phase 08, Mission 03, Step 1
 # Final Architecture Baseline, Decision Lock & Closure Record
 
-**Closure Role:** Final Architecture Consolidation & Decision Lock (Step 1: Process Shutdown Safety Architecture)  
-**Scope:** Phase 08, Mission 03, Step 1 ONLY (excludes `ComputePermitPool` and Mission 03 Step 2)  
-**Execution Mode:** STRICT READ-ONLY (Documentation Creation Only)  
-**Repository Branch:** `fix/engineering-health-check`  
-**Prior Authority Reviewed:** [`mission03_step1_architecture_correction_review.md`](file:///C:/Users/moham/OneDrive/Desktop/AI%20projects/DataLens-Analytics/mission03_step1_architecture_correction_review.md), [`mission03_step1_architecture_remediation_plan.md`](file:///C:/Users/moham/OneDrive/Desktop/AI%20projects/DataLens-Analytics/mission03_step1_architecture_remediation_plan.md), and historical `mission03_shutdown_safety_*.md` reports  
-**Companion Deliverable:** [`mission03_step1_implementation_roadmap.md`](file:///C:/Users/moham/OneDrive/Desktop/AI%20projects/DataLens-Analytics/mission03_step1_implementation_roadmap.md)  
+**Closure Role:** Final Architecture Consolidation & Decision Lock (Step 1: Process Shutdown Safety Architecture)
+**Scope:** Phase 08, Mission 03, Step 1 ONLY (excludes `ComputePermitPool` and Mission 03 Step 2)
+**Execution Mode:** STRICT READ-ONLY (Documentation Creation Only)
+**Repository Branch:** `fix/engineering-health-check`
+**Prior Authority Reviewed:** [`mission03_step1_architecture_correction_review.md`](./mission03_step1_architecture_correction_review.md), [`mission03_step1_architecture_remediation_plan.md`](./mission03_step1_architecture_remediation_plan.md), and historical `mission03_shutdown_safety_*.md` reports
+**Companion Deliverable:** [`mission03_step1_implementation_roadmap.md`](./mission03_step1_implementation_roadmap.md)
 **Final Verdict:** **`READY WITH EXPLICIT LIMITATIONS`** *(Documentation Closure Complete: D1 user-approved as **Render Free, \$0/month** and D2–D6 locked; Implementation & Verification Closure remains **INCOMPLETE** with `SD-03`, `SD-08`, `SD-11`, `SD-18` currently `FAIL` and `ARC-01..ARC-14` `UNVERIFIED`/planned until Steps 1–9 are implemented and empirically verified)*
 
 ---
@@ -45,7 +45,7 @@ Rather than over-engineering multi-process IPC or paid distributed brokers that 
 5. **Legacy `api/` Production Guard & Test Compatibility (`D6` — No User Approval Needed):** Keep `api/` excluded from production (`backend/app.py`, `render.yaml`, absent root `vercel.json`), fail closed with HTTP `410`/`503` if `APP_ENV=production` or `DATABASE_URL` is configured, and preserve test-harness compatibility for `test_deployment_architecture.py` and `test_serverless_lifecycle.py`.
 6. **Ephemeral Render Free Storage Lifecycle & Explicit Re-Upload Contract (`D1` — USER APPROVED: Render Free, `$0/month`):** Retain `plan: free` (`$0/month`, ephemeral `./dataset_storage` and `./chroma_db` in `render.yaml`) as approved by the user. Because Render Free wipes local disk across container restarts, redeployments, and 15-minute idle spin-downs—and external PostgreSQL does **not** hold source file bytes—missing Parquet **cannot** be reconstructed automatically. Instead, boot reconciliation and pre-claim checks transition missing datasets deterministically to `storage_state = 'EPHEMERAL_EXPIRED'`, fail open jobs with `0` retries, never report fake `"READY"`, return owner-scoped HTTP `410 Gone` + explicit UI re-upload guidance, and surface `/jobs/{job_id}` expiration status cleanly.
 
-> **Final Verdict:** **`READY WITH EXPLICIT LIMITATIONS`** — **`D1` (`Render Free, $0/month`)** is approved by the user and **`D2–D6`** are technically locked and aligned across [`mission03_step1_implementation_roadmap.md`](file:///C:/Users/moham/OneDrive/Desktop/AI%20projects/DataLens-Analytics/mission03_step1_implementation_roadmap.md). Implementation remains unstarted pending explicit authorization to proceed into **Gate 0 / Step 1**.
+> **Final Verdict:** **`READY WITH EXPLICIT LIMITATIONS`** — **`D1` (`Render Free, $0/month`)** is approved by the user and **`D2–D6`** are technically locked and aligned across [`mission03_step1_implementation_roadmap.md`](./mission03_step1_implementation_roadmap.md). Implementation remains unstarted pending explicit authorization to proceed into **Gate 0 / Step 1**.
 
 ---
 
@@ -322,7 +322,7 @@ flowchart TD
 
 ### 5.1 Chained Signal Shutdown Coordinator (`E1` Schedule -> Concurrent Drain -> Bounded Lifespan `[RECOMMENDED DECISION]`)
 
-**Verified Uvicorn Constraint (`uvicorn/server.py:281-312, 331-356`, `uvicorn/lifespan/on.py:64-76`):**  
+**Verified Uvicorn Constraint (`uvicorn/server.py:281-312, 331-356`, `uvicorn/lifespan/on.py:64-76`):**
 Uvicorn `0.54.0`'s `Server.serve()` runs `with self.capture_signals():` (installing `signal.signal(sig, self.handle_exit)` on the main thread) *before* calling `startup()` (`lifespan.startup()`). When `SIGTERM`/`SIGINT` arrives, `handle_exit()` only sets `self.should_exit = True`; it does **not** notify FastAPI. When `main_loop()` exits, `Server.shutdown()` (`server.py:281-312`):
 1. Closes listening sockets (`for server in self.servers: server.close()`, `285-286`) and initiates connection shutdown (`291-292`);
 2. Awaits `asyncio.wait_for(self._wait_tasks_to_complete(), timeout=self.config.timeout_graceful_shutdown)` (`296-308`); and
@@ -876,7 +876,7 @@ Under Architecture Selection **Rule E**, Step 1 closes honestly by disclosing ev
 1. **Requirements Analysis:** Completed & locked — remediates shutdown hangs, stuck `PROCESSING` jobs, vector wipe-before-upsert, sync event-loop blocking, Parquet status rewrites, `/jobs/{job_id}` gaps, and Render Free `EPHEMERAL_EXPIRED` UX.
 2. **Architecture & System Design:** Completed & locked across **all `D1–D6`** (**D1 user-approved as Render Free, `$0/month`**).
 3. **Detailed Component Design:** Locked SQL schemas (`0005`), `max_attempts = 4` (`30s/60s/120s`), main-thread chained signal shutdown hook + `lifespan` wait bound, `GET /jobs/{job_id}` hardening/extension, Verification Contract, `_context_cache` key format, Reconciler orphan scrubber, preflight subprocess contract, owner `410` / UI re-upload contract, and fail-closed `api/` guard.
-4. **Implementation Planning:** Completed in companion deliverable [`mission03_step1_implementation_roadmap.md`](file:///C:/Users/moham/OneDrive/Desktop/AI%20projects/DataLens-Analytics/mission03_step1_implementation_roadmap.md) (`Gate 0 + Steps 1–9`).
+4. **Implementation Planning:** Completed in companion deliverable [`mission03_step1_implementation_roadmap.md`](./mission03_step1_implementation_roadmap.md) (`Gate 0 + Steps 1–9`).
 5. **Verification Planning:** Mapped 1:1 per Roadmap step (`unit -> datalens_test integration -> SIGTERM/SIGKILL/512MB system -> SD/ARC acceptance`), strictly non-executed in this session.
 6. **Deployment Planning:** Bounded pool config, `--timeout-graceful-shutdown 8`, retained `plan: free` (`./dataset_storage`, `./chroma_db`) in `render.yaml`, Python `3.13.5` Docker check, and `DEPLOYMENT_ARCHITECTURE.md` alignment.
 7. **Maintenance & Recovery Planning:** Boot reconciliation telemetry, Reconciler periodic (`30s` sweeper + orphan vector scrubber), and operational guidance for `EPHEMERAL_EXPIRED` user re-upload.
@@ -928,7 +928,7 @@ Under Architecture Selection **Rule E**, Step 1 closes honestly by disclosing ev
 
 > ## **VERDICT: `READY WITH EXPLICIT LIMITATIONS`**
 >
-> - **Architecture Documentation Closure (Complete):** **`D1` (`Render Free, $0/month`)** is approved by the user, and **`D2–D6`** are documented, internally consistent, and aligned across [`mission03_step1_implementation_roadmap.md`](file:///C:/Users/moham/OneDrive/Desktop/AI%20projects/DataLens-Analytics/mission03_step1_implementation_roadmap.md).
+> - **Architecture Documentation Closure (Complete):** **`D1` (`Render Free, $0/month`)** is approved by the user, and **`D2–D6`** are documented, internally consistent, and aligned across [`mission03_step1_implementation_roadmap.md`](./mission03_step1_implementation_roadmap.md).
 > - **Implementation & Verification Closure (Incomplete):** **`SD-03`**, **`SD-08`**, **`SD-11`**, and **`SD-18`** remain **`FAIL`**, and **`ARC-01..ARC-14`** remain **`UNVERIFIED`** / `PLANNED` until Roadmap Steps 1–9 are implemented and independently verified.
 > - **Explicit Limitations Disclosed:** Render Free ephemeral storage loss after restarts/deploys/15m hibernation (`EPHEMERAL_EXPIRED` + mandatory user re-upload), shared `512MB` container RAM ceiling, unverified deployed PG `max_connections` budget pending Gate 0, unpreemptible native/AnyIO thread termination bounded by Render `SIGKILL` (`30s`, `SD-17`), and pending Step 9 empirical validation (`ARC-13` Python `3.13.5` parity, `ARC-14` bounded `50`-run `10 × 5` `SIGKILL` Chroma experiment — which tests observed conditions without proving immunity against every possible corruption mode).
 > - **Scope Enforcement:** Documentation correction only — zero application code or configuration edits performed; implementation remains stopped prior to **Gate 0 / Step 1** pending execution authorization. **Mission 03 Step 2 (`ComputePermitPool`)** remains out of scope until Step 1 passes Step 9 verification.
