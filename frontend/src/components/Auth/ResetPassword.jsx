@@ -1,23 +1,31 @@
-import React, { useState } from 'react';
-import { useSearchParams, useNavigate, Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { extractErrorMessage } from '../../utils/apiClient';
+import { readEmailedCode } from '../../utils/emailedCode';
 import AuthLayout from './AuthLayout';
 import { AlertCircle, ArrowLeft, Check, Eye, EyeOff, Lock, Mail, RefreshCw, ShieldAlert } from 'lucide-react';
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { resetPassword } = useAuth();
 
-  const initialEmail = searchParams.get('email') || '';
+  const [emailed] = useState(() => readEmailedCode(location.hash));
+  const initialEmail = emailed.email || searchParams.get('email') || '';
   const [email, setEmail] = useState(initialEmail);
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(emailed.code);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  // The code is single-use; do not leave it in the address bar or browser history.
+  useEffect(() => {
+    if (emailed.code) navigate({ search: location.search }, { replace: true, state: location.state });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const isPasswordLongEnough = newPassword.length >= 8;
   const doPasswordsMatch = newPassword && confirmPassword && newPassword === confirmPassword;

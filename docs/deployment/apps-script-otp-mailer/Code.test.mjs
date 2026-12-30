@@ -69,6 +69,17 @@ test('sends each supported purpose with fixed content', () => {
   assert.notEqual(s.sent[0].subject, s.sent[1].subject);
 });
 
+test('links to the page for its purpose with the code in the fragment', () => {
+  const s = setup();
+  s.post({ email: 'b+x@example.com' });
+  s.now += 1000;
+  s.post({ purpose: 'password_reset' });
+  const site = 'https://dataalens-analytics.vercel.app';
+  assert.ok(s.sent[0].body.includes(`${site}/verify-email#email=b%2Bx%40example.com&code=048213`));
+  assert.ok(s.sent[0].htmlBody.includes(`href="${site}/verify-email#email=b%2Bx%40example.com&amp;code=048213"`));
+  assert.ok(s.sent[1].htmlBody.includes(`href="${site}/reset-password#email=user%40example.com&amp;code=048213"`));
+});
+
 test('rejects missing, wrong, tampered and unconfigured authentication', () => {
   const s = setup();
   fails(s.post({ signature: '' }), 'unauthorized');

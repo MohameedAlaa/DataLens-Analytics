@@ -4,14 +4,19 @@
  * The backend signs every request with DATALENS_MAILER_TOKEN (Script Properties); the token itself is
  * never sent. Callers choose only a recipient, a six-digit code and a purpose; all wording lives here.
  */
+const SITE = 'https://dataalens-analytics.vercel.app';
 const PURPOSES = {
   email_verification: {
+    path: '/verify-email',
+    button: 'Verify my email',
     subject: 'Verify your DataLens email address',
     heading: 'Verify your email address',
     intro: 'Use this code to verify your email address and activate your DataLens account:',
     ignore: 'If you did not create a DataLens account, you can safely ignore this message.',
   },
   password_reset: {
+    path: '/reset-password',
+    button: 'Reset my password',
     subject: 'Reset your DataLens password',
     heading: 'Reset your password',
     intro: 'Use this code to reset your DataLens password:',
@@ -104,18 +109,24 @@ function reserve_(req) {
 
 function send_(req) {
   const text = PURPOSES[req.purpose];
+  // Email clients strip scripts, so a copy button is impossible; this opens the page with the code filled in.
+  // The fragment is never sent to a web server.
+  const link = SITE + text.path + '#email=' + encodeURIComponent(req.email) + '&code=' + req.otp;
   MailApp.sendEmail({
     to: req.email,
     name: 'DataLens Analytics',
     subject: text.subject,
-    body: text.intro + '\n\n' + req.otp + '\n\nThis code expires in 10 minutes and works once.\n\n' + text.ignore,
+    body: text.intro + '\n\n' + req.otp + '\n\nOr open this link: ' + link +
+      '\n\nThis code expires in 10 minutes and works once.\n\n' + text.ignore,
     htmlBody:
       '<div style="background:#0f1113;padding:32px 16px;font-family:Arial,sans-serif">' +
       '<div style="max-width:480px;margin:auto;background:#16191d;border-radius:12px;padding:32px;color:#d1d5db">' +
       '<div style="font-size:18px;font-weight:bold;color:#f3f4f6">DataLens Analytics</div>' +
       '<h1 style="font-size:22px;color:#f3f4f6">' + text.heading + '</h1><p>' + text.intro + '</p>' +
       '<p style="font-family:monospace;font-size:32px;font-weight:bold;letter-spacing:8px;text-align:center;color:#d4f237">' +
-      req.otp + '</p><p>This code expires in 10 minutes and works once.</p><p>' + text.ignore + '</p></div></div>',
+      req.otp + '</p><p style="text-align:center"><a href="' + link.replace('&', '&amp;') + '" style="display:inline-block;' +
+      'background:#d4f237;color:#111215;padding:12px 28px;border-radius:10px;font-weight:bold;text-decoration:none">' +
+      text.button + '</a></p><p>This code expires in 10 minutes and works once.</p><p>' + text.ignore + '</p></div></div>',
   });
 }
 

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { extractErrorMessage } from '../../utils/apiClient';
+import { readEmailedCode } from '../../utils/emailedCode';
 import AuthLayout from './AuthLayout';
 import { AlertCircle, CheckCircle, Mail, RefreshCw, ShieldCheck } from 'lucide-react';
 
@@ -11,19 +12,25 @@ export default function VerifyEmail() {
   const location = useLocation();
   const { verifyEmail, resendVerification } = useAuth();
 
-  const initialEmail = searchParams.get('email') || '';
+  const [emailed] = useState(() => readEmailedCode(location.hash));
+  const initialEmail = emailed.email || searchParams.get('email') || '';
   const initialMessage = location.state?.signupMessage || '';
   const deliveryFailedOnSignup = initialMessage.toLowerCase().includes('could not be delivered');
 
   const [email, setEmail] = useState(initialEmail);
-  const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
+  const [otpDigits, setOtpDigits] = useState(() => (emailed.code ? [...emailed.code] : Array(6).fill('')));
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const [errorMsg, setErrorMsg] = useState(deliveryFailedOnSignup ? initialMessage : '');
   const [successNotice, setSuccessNotice] = useState(!deliveryFailedOnSignup && initialMessage ? initialMessage : '');
-  const [cooldown, setCooldown] = useState(deliveryFailedOnSignup ? 0 : 60);
+  const [cooldown, setCooldown] = useState(deliveryFailedOnSignup || emailed.code ? 0 : 60);
 
   const inputsRef = useRef([]);
+
+  // The code is single-use; do not leave it in the address bar or browser history.
+  useEffect(() => {
+    if (emailed.code) navigate({ search: location.search }, { replace: true, state: location.state });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Auto-focus first input on mount
   useEffect(() => {

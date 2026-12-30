@@ -7,6 +7,10 @@ which emails them with `MailApp` from the owner's personal Google account. Cost:
 `timestamp\nemail\notp\npurpose` keyed with `DATALENS_MAILER_TOKEN`; the token itself is never sent.
 **Response.** Always HTTP 200 after a redirect: `{"ok":true}` or `{"ok":false,"error":"<code>"}`.
 
+**Button.** Email clients block scripts, so instead of a copy button the message links to the verify or reset page
+with the email and code in the URL fragment. The page fills them in, clears the address bar, and waits for the user
+to submit. The site address is the `SITE` constant in `Code.gs`.
+
 ## Deploy
 
 1. In the `DataLens OTP Mailer` project, replace `Code.gs` and `appsscript.json` with the files in this folder
