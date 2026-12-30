@@ -1,8 +1,8 @@
-<img src="./docs/banner.svg" alt="DataLens Analytics Banner" width="100%" />
+<img src="./docs/banner.svg" alt="DataLens: a lens moves over a table of numbers and shows them as a chart" width="100%" />
 
 <p align="center">
-  <strong>Quantitative Observatory &amp; Full-Stack Dataset Intelligence Platform</strong><br />
-  Deterministic Pandas computation, citation-grounded Google Gemini RAG, Supabase PostgreSQL + pgvector + Storage persistence, interactive dashboards, report builder, and guided scikit-learn predictive modeling.
+  <strong>Upload a spreadsheet and ask it questions.</strong><br />
+  pandas does the exact math. Open questions go to Gemini, and the answers cite the rows they used. It also builds charts, reports and guided scikit-learn models.
 </p>
 
 <p align="center">
@@ -183,7 +183,7 @@ DataLens-Analytics/
 │   └── vercel.json                   # Production CSP, security headers & Render /api/* rewrites
 ├── docs/
 │   ├── README.md                     # Full documentation index
-│   ├── banner.svg                    # Animated dark-mode SVG hero banner
+│   ├── banner.svg                    # Animated banner
 │   ├── AUTHENTICATION.md             # Identity, JWT, refresh rotation & OTP specification
 │   ├── USER_ISOLATION.md             # Per-user data isolation & authorization boundaries
 │   ├── REPORTS_API.md                # Report Builder schema & API documentation
