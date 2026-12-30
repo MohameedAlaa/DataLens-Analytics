@@ -180,7 +180,7 @@ West,Enterprise,6100,25,Q2`,
 
           Upload any CSV or Excel file to unlock automated health checks, distribution curves,
 
-          correlation matrices, and conversational queries powered by Google Gemini 2.5 Flash.
+          correlation matrices, and conversational queries powered by Google Gemini.
 
         </p>
 
@@ -512,7 +512,7 @@ West,Enterprise,6100,25,Q2`,
 
           </div>
 
-          <h3 className="text-xs font-bold text-content-primary">ChromaDB Vector RAG</h3>
+          <h3 className="text-xs font-bold text-content-primary">Vector Search RAG</h3>
 
           <p className="text-[11px] text-content-secondary leading-relaxed">
 

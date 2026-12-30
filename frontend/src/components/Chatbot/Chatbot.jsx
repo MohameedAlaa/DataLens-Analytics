@@ -290,7 +290,7 @@ export default function Chatbot({
             aria-expanded={isChatOpen}
             aria-label="Toggle AI Copilot"
             data-testid="copilot-fab-trigger"
-            title="AI Copilot (Gemini 2.5)"
+            title="AI Copilot (Gemini)"
             className={`
               relative group flex items-center justify-center
               w-11 h-11 rounded-xl
@@ -311,7 +311,7 @@ export default function Chatbot({
               {/* Live status dot */}
               <span
                 className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-brand-400 border-2 border-surface-card"
-                title="Gemini 2.5 Online"
+                title="Gemini online"
                 aria-hidden="true"
               />
             </div>
@@ -325,7 +325,7 @@ export default function Chatbot({
               >
                 <span>AI Copilot</span>
                 <span className="w-1 h-1 rounded-full bg-content-muted" />
-                <span className="text-[10px] text-brand-400 font-mono font-semibold">Gemini 2.5</span>
+                <span className="text-[10px] text-brand-400 font-mono font-semibold">Gemini</span>
               </span>
             )}
           </button>
@@ -357,7 +357,7 @@ export default function Chatbot({
                   <h2 className="text-xs font-bold text-content-primary tracking-tight whitespace-nowrap">AI Copilot</h2>
                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] font-mono font-medium bg-brand-400/10 text-brand-400 border border-brand-400/25 whitespace-nowrap shrink-0">
                     <span className="w-1.5 h-1.5 rounded-full bg-brand-400 shrink-0" />
-                    Gemini 2.5
+                    Gemini
                   </span>
 
                   {layoutPreference === 'docked' && !isDesktopWide && (
