@@ -1,10 +1,12 @@
 services:
   # ---------------------------------------------------------------------------
-  # Backend Web Service (FastAPI + Uvicorn - Render Free Tier)
+  # Backend Web Service (FastAPI + Uvicorn — Render Free Tier, $0/month)
+  # Persistent PostgreSQL + pgvector RAG + Storage backed by Supabase Free ($0/month)
   # ---------------------------------------------------------------------------
   - type: web
-    name: datalens-backend
+    name: DataLens-Analytics
     runtime: python
+    region: frankfurt
     rootDir: backend
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT --workers 1
@@ -12,23 +14,37 @@ services:
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
-        value: "3.13.5"
+        value: "3.11.11"
       - key: APP_ENV
         value: production
       - key: STORAGE_ENGINE
-        value: disk
-      - key: DATASET_STORAGE_DIR
-        value: ./dataset_storage
-      - key: CHROMA_PERSIST_DIR
-        value: ./chroma_db
+        value: supabase
+      - key: VECTOR_STORE_BACKEND
+        value: pgvector
+      - key: SUPABASE_STORAGE_BUCKET
+        value: datalens-datasets
+      - key: SUPABASE_STORAGE_CACHE_ITEMS
+        value: "4"
+      - key: DB_POOL_SIZE
+        value: "3"
+      - key: DB_MAX_OVERFLOW
+        value: "2"
+      - key: DB_POOL_RECYCLE
+        value: "900"
+      - key: DB_POOL_PRE_PING
+        value: "true"
       - key: AI_MODEL
-        value: gemini-2.5-flash
-      - key: GOOGLE_API_KEY
-        sync: false  # Injected securely via Render Dashboard environment secrets
+        value: gemini-3.5-flash-lite
+      - key: FRONTEND_ORIGIN
+        value: https://data-lens-analytics.vercel.app
       - key: CORS_ORIGINS
-        sync: false  # Configure with your production Vercel frontend URL (e.g. https://datalens-analytics.vercel.app)
+        value: https://data-lens-analytics.vercel.app
       - key: CORS_ALLOW_CREDENTIALS
-        value: "false"
+        value: "true"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: lax
       - key: RATE_LIMIT_UPLOAD
         value: 10/minute
       - key: RATE_LIMIT_CHAT
@@ -37,7 +53,41 @@ services:
         value: 120/minute
       - key: RATE_LIMIT_DEFAULT
         value: 60/minute
+      - key: MAX_UPLOAD_MB
+        value: "10"  # a 49 MB CSV exceeded the 512 MB instance memory in a rehearsal
       - key: LOG_FORMAT
         value: json
       - key: LOG_LEVEL
         value: INFO
+      # Secrets — configured securely in Render Dashboard / API (never committed)
+      - key: DATABASE_URL
+        sync: false  # Supabase Shared Session Pooler (IPv4, port 5432, SSL enforced)
+      - key: SUPABASE_URL
+        sync: false  # https://<project-ref>.supabase.co
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false  # Backend-only service_role key for private Supabase Storage bucket
+      - key: JWT_SECRET_KEY
+        sync: false  # Cryptographically secure random >=32 chars
+      - key: OTP_HMAC_SECRET
+        sync: false  # Independent cryptographically secure random >=32 chars
+      - key: GOOGLE_API_KEY
+        sync: false  # Google Gemini API key
+      - key: GOOGLE_CLIENT_ID
+        sync: false  # Google OAuth web client ID (matches VITE_GOOGLE_CLIENT_ID)
+      # Outbound email: Render Free blocks outbound SMTP ports 25, 465, and 587.
+      # Rely on Google Sign-In initially; keep OTP auth protections unchanged in code
+      # until a card-free HTTPS email REST API provider is verified.
+      - key: EMAIL_PROVIDER
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_STARTTLS
+        sync: false
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM_EMAIL
+        sync: false

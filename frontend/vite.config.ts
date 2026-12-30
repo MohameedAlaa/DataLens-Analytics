@@ -75,7 +75,8 @@ export default defineConfig(({ mode }) => {
     preview: {
       port: 4173,
       headers: {
-        'Content-Security-Policy': "default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; frame-src 'self' https://accounts.google.com; connect-src 'self' https://accounts.google.com https://datalens-backend-jt3p.onrender.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';",
+        // Must equal the production policy in vercel.json (enforced by securityHeaders.test.js)
+        'Content-Security-Policy': "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';",
         'X-Content-Type-Options': 'nosniff',
         'X-Frame-Options': 'DENY',
         'Referrer-Policy': 'strict-origin-when-cross-origin',

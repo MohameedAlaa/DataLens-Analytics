@@ -357,26 +357,49 @@ class ModelReconcilerWorker:
         if self._lock_engine is not None:
             return self._lock_engine
 
+        try:
+            from db.config import extract_asyncpg_connect_args
+        except ImportError:
+            from backend.db.config import extract_asyncpg_connect_args
+
         active_factory = factory or self._resolve_session_factory()
         if active_factory is not None:
             bind = active_factory.kw.get("bind")
             if isinstance(bind, AsyncEngine):
                 if bind.dialect.name != "postgresql":
                     return None
-                # Create a dedicated NullPool engine targeting the exact same URL
+                # Create a dedicated NullPool engine targeting the exact same URL with asyncpg SSL preserved
+                raw_bind_url = (
+                    bind.url.render_as_string(hide_password=False)
+                    if hasattr(bind.url, "render_as_string")
+                    else str(bind.url)
+                )
+                engine_url, connect_args = extract_asyncpg_connect_args(raw_bind_url)
+                if (
+                    not connect_args
+                    and db_settings.engine_url
+                    and db_settings.engine_url == engine_url
+                    and db_settings.connect_args
+                ):
+                    connect_args = dict(db_settings.connect_args)
+                engine_kwargs: Dict[str, Any] = {"poolclass": NullPool, "echo": False}
+                if connect_args:
+                    engine_kwargs["connect_args"] = connect_args
                 self._lock_engine = create_async_engine(
-                    bind.url,
-                    poolclass=NullPool,
-                    echo=False,
+                    engine_url or raw_bind_url,
+                    **engine_kwargs,
                 )
                 self._owns_lock_engine = True
                 return self._lock_engine
 
         if db_settings.async_url and "postgresql" in db_settings.async_url.lower():
+            engine_url, connect_args = extract_asyncpg_connect_args(db_settings.async_url)
+            engine_kwargs = {"poolclass": NullPool, "echo": False}
+            if connect_args:
+                engine_kwargs["connect_args"] = connect_args
             self._lock_engine = create_async_engine(
-                db_settings.async_url,
-                poolclass=NullPool,
-                echo=False,
+                engine_url or db_settings.async_url,
+                **engine_kwargs,
             )
             self._owns_lock_engine = True
             return self._lock_engine

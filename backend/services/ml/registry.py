@@ -18,13 +18,15 @@ import asyncio
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import logging
-from typing import Any, Callable, Dict, List, Optional, Union
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Union
 import uuid
 
-from sklearn.pipeline import Pipeline
 from sqlalchemy import event, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session as SyncSession
+
+if TYPE_CHECKING:
+    from sklearn.pipeline import Pipeline
 
 try:
     from db.locks import (

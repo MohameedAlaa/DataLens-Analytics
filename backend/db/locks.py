@@ -1102,11 +1102,16 @@ class LockHelper:
                 "PostgreSQL session-level advisory locks are not supported on SQLite."
             )
 
+        engine_kwargs: Dict[str, Any] = {
+            "poolclass": pool.NullPool,
+            "echo": False,
+            "future": True,
+        }
+        if cfg.connect_args:
+            engine_kwargs["connect_args"] = dict(cfg.connect_args)
         return create_async_engine(
-            cfg.async_url,
-            poolclass=pool.NullPool,
-            echo=False,
-            future=True,
+            cfg.engine_url or cfg.async_url,
+            **engine_kwargs,
         )
 
     @staticmethod

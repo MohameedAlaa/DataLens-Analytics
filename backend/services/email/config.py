@@ -63,7 +63,7 @@ class EmailSettings(BaseModel):
     def is_configured(self) -> bool:
         """Return True if SMTP host and port are configured with a non-placeholder host."""
         if self.email_provider.lower() == "fake":
-            return os.getenv("APP_ENV", "development").lower() != "production"
+            return (os.getenv("APP_ENV") or "").strip().lower() in ("development", "test")
         host_clean = (self.smtp_host or "").strip().lower()
         if not host_clean or host_clean in _PLACEHOLDER_SMTP_HOSTS:
             return False

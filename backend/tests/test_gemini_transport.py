@@ -1,11 +1,12 @@
-"""Mocked transport tests for Gemini 2.5 Flash generateContent API.
+"""Mocked transport tests for Gemini 3.5 Flash-Lite generateContent API.
 
 Verifies:
-1. Exact model endpoint URL (gemini-2.5-flash:generateContent).
-2. Clean request schema without unsupported legacy parameters (e.g. no temperature or candidateCount).
+1. Exact model endpoint URL (gemini-3.5-flash-lite:generateContent).
+2. Clean request schema without unsupported/deprecated parameters (no temperature, topP, topK, candidateCount),
+   zero prefilled model turns, and zero billable Google Search / Maps Grounding tools.
 3. Header authentication using x-goog-api-key without printing or exposing secrets.
 4. Response parsing for single-part and multi-part candidates.
-5. Error handling for HTTP 400, 429, 503, network dropouts, and missing keys.
+5. Error handling for HTTP 400, 429, 503 (without paid fallback or model upgrade), network dropouts, and missing keys.
 """
 
 import sys
@@ -22,10 +23,10 @@ from backend.AI import call_ai, call_ai_async, _extract_response_text
 
 
 def test_gemini_model_endpoint_url():
-    """Verify that the default endpoint points to the official gemini-2.5-flash generateContent URL."""
-    assert settings.ai_model == "gemini-2.5-flash"
-    assert settings.ai_api_url.endswith("/models/gemini-2.5-flash:generateContent")
-    assert "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent" == settings.ai_api_url
+    """Verify that the default endpoint points to the official gemini-3.5-flash-lite generateContent URL."""
+    assert settings.ai_model == "gemini-3.5-flash-lite"
+    assert settings.ai_api_url.endswith("/models/gemini-3.5-flash-lite:generateContent")
+    assert "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent" == settings.ai_api_url
 
 
 def test_gemini_request_schema_and_headers_async(monkeypatch):
@@ -41,7 +42,7 @@ def test_gemini_request_schema_and_headers_async(monkeypatch):
             "candidates": [
                 {
                     "content": {
-                        "parts": [{"text": "Synthetic response from Gemini 2.5 Flash."}],
+                        "parts": [{"text": "Synthetic response from Gemini 3.5 Flash-Lite."}],
                         "role": "model",
                     },
                     "finishReason": "STOP",
@@ -56,19 +57,25 @@ def test_gemini_request_schema_and_headers_async(monkeypatch):
     import asyncio
     result = asyncio.run(call_ai_async("Analyze this dataset."))
 
-    assert result == "Synthetic response from Gemini 2.5 Flash."
-    assert captured_request["url"].endswith("/models/gemini-2.5-flash:generateContent")
+    assert result == "Synthetic response from Gemini 3.5 Flash-Lite."
+    assert captured_request["url"].endswith("/models/gemini-3.5-flash-lite:generateContent")
     assert captured_request["headers"]["Content-Type"] == "application/json"
     assert captured_request["headers"]["x-goog-api-key"] == "test-mock-key-abc123xyz"
 
-    # Schema verification: contents parts must match Gemini generateContent schema
+    # Schema verification: contents parts must match Gemini generateContent schema with no prefilled model turn
     payload = captured_request["json"]
     assert "contents" in payload
     assert payload["contents"] == [{"parts": [{"text": "Analyze this dataset."}]}]
+    assert payload["contents"][-1].get("role") != "model"
 
-    # Verification: legacy parameters (temperature, candidateCount, topP) MUST NOT be present
+    # Grounding verification: Google Search and Maps Grounding must remain disabled ($0 budget)
+    assert "tools" not in payload
+    assert "googleSearch" not in payload and "google_search" not in payload
+    assert "googleMaps" not in payload and "google_maps" not in payload
+
+    # Verification: deprecated parameters (temperature, candidateCount, topP, topK) MUST NOT be present
     gen_config = payload.get("generationConfig", {})
-    assert "temperature" not in gen_config, "temperature is not supported on Gemini 3.x Flash and must be omitted"
+    assert "temperature" not in gen_config, "temperature is deprecated on Gemini 3.5 Flash-Lite and must be omitted"
     assert "candidateCount" not in gen_config, "candidateCount causes 400 errors on Gemini 3.x and must be omitted"
     assert "topP" not in gen_config
     assert "topK" not in gen_config
@@ -99,8 +106,10 @@ def test_gemini_request_schema_and_headers_sync(monkeypatch):
 
     result = call_ai("Summarize columns.")
     assert result == "Sync mock answer."
-    assert captured_request["url"].endswith("/models/gemini-2.5-flash:generateContent")
+    assert captured_request["url"].endswith("/models/gemini-3.5-flash-lite:generateContent")
     assert "temperature" not in captured_request["json"]["generationConfig"]
+    assert "tools" not in captured_request["json"]
+    assert captured_request["json"]["contents"][-1].get("role") != "model"
 
 
 def test_gemini_response_parsing_multipart():
@@ -135,9 +144,12 @@ def test_gemini_response_parsing_malformed():
 
 @pytest.mark.asyncio
 async def test_gemini_http_400_error_handling(monkeypatch):
-    """Verify HTTP 400 (e.g. invalid key or bad argument) raises clean RuntimeError."""
-    async def fake_post_400(*args, **kwargs):
-        req = httpx.Request("POST", "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent")
+    """Verify HTTP 400 (e.g. invalid key or bad argument) raises clean RuntimeError without model upgrade."""
+    seen_urls = []
+
+    async def fake_post_400(self, url, *args, **kwargs):
+        seen_urls.append(str(url))
+        req = httpx.Request("POST", str(url))
         return httpx.Response(400, json={"error": {"message": "API key not valid"}}, request=req)
 
     monkeypatch.setattr(httpx.AsyncClient, "post", fake_post_400)
@@ -145,6 +157,7 @@ async def test_gemini_http_400_error_handling(monkeypatch):
 
     with pytest.raises(RuntimeError, match="Gemini API returned error status 400"):
         await call_ai_async("Test prompt")
+    assert seen_urls == ["https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"]
 
 
 @pytest.mark.asyncio

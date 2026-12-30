@@ -12,6 +12,7 @@ import math
 from typing import Any, Dict, List, Optional
 
 import httpx
+import numpy as np
 
 try:
     from backend.config import settings
@@ -74,7 +75,8 @@ class GeminiEmbeddingService(BaseEmbeddingService):
         for i in range(0, len(texts), batch_size):
             chunk = texts[i:i + batch_size]
             batch_embeddings = self._embed_batch(chunk)
-            results.extend(batch_embeddings)
+            # float32 is what the vector column stores; Python floats need 8x the memory (230 MB for a 9 MB CSV).
+            results.extend(np.asarray(v, dtype=np.float32) for v in batch_embeddings)
         return results
 
     def _embed_batch(self, texts: List[str]) -> List[List[float]]:
@@ -99,7 +101,14 @@ class GeminiEmbeddingService(BaseEmbeddingService):
                 if resp.status_code == 200:
                     data = resp.json()
                     embeddings = data.get("embeddings", [])
-                    return [e.get("values", []) for e in embeddings]
+                    vectors = [e.get("values", []) for e in embeddings]
+                    sizes = sorted({len(v) for v in vectors})
+                    if len(vectors) != len(texts) or sizes != [self.dimension]:
+                        raise RuntimeError(
+                            f"Gemini embedding API mismatch: expected {self.dimension}-dimensional vectors "
+                            f"for {len(texts)} texts, got {len(vectors)} with sizes {sizes}."
+                        )
+                    return vectors
                 else:
                     err_msg = (
                         f"Gemini embedding API returned status {resp.status_code}: {resp.text[:200]}"

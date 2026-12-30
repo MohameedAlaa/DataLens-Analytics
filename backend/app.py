@@ -1,5 +1,6 @@
 # FastAPI backend for DataLens Analytics
 
+import asyncio
 from datetime import datetime, timezone
 import io
 import logging
@@ -8,7 +9,7 @@ from contextlib import asynccontextmanager
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile, BackgroundTasks, Depends, Query
+from fastapi import FastAPI, File, HTTPException, Request, Response, UploadFile, BackgroundTasks, Depends, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -29,6 +30,13 @@ from api_helpers import (
     search_category_values,
 )
 from config import settings
+from core.auth.config import (
+    AuthConfigurationError,
+    AuthSettings,
+    auth_settings,
+    validate_app_env,
+    validate_auth_configuration,
+)
 from db import check_db_health, close_db, init_db
 
 
@@ -69,7 +77,7 @@ from routes.reports import router as reports_router
 from db.models.user import User
 from db.models.core import Dataset, ProcessingJob
 from db.models.ml_model import DatasetStorageTombstone
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_object_session
 
 
 async def get_optional_db_session() -> Any:
@@ -89,16 +97,95 @@ async def get_optional_db_session() -> Any:
         finally:
             await session.close()
 
+
+_upload_parse_lock = asyncio.Lock()
+
+
+_indexing_lock = asyncio.Lock()
+
+
+async def _index_in_turn(
+    dataset_id: str, filename: str, manager: DatasetManager, user_id: str, session_factory: Any
+) -> None:
+    """Index one dataset at a time: parallel runs exhaust a small instance's memory, threads and DB pool.
+
+    The DataFrame is loaded only when its turn comes, so waiting uploads hold no data.
+    """
+    async with _indexing_lock:
+        try:
+            df = await asyncio.to_thread(manager.get_dataset, dataset_id, user_id=user_id)
+        except Exception:
+            logger.exception("Could not load dataset '%s' for indexing", dataset_id)
+            await apply_guarded_dataset_update(
+                session_factory=session_factory,
+                dataset_id=dataset_id,
+                user_id=user_id,
+                dataset_manager=manager,
+                metadata_updates={"indexing_status": "FAILED"},
+                db_indexing_status="FAILED",
+            )
+            return
+        if df is not None:  # None: deleted while waiting
+            await ingestion_pipeline.run_ingestion_async(
+                dataset_id, df, filename, manager, user_id=user_id, session_factory=session_factory
+            )
+
+
+async def _release_db_connections(user: User, db: Any) -> None:
+    """End open reads before slow work.
+
+    FastAPI closes request sessions only after the response and its background tasks, so a
+    waiting chat or a long indexing run would otherwise pin the small connection pool.
+    """
+    for session in (async_object_session(user), db):
+        if session is not None:
+            await session.commit()
+
+
 # ---------------------------------------------------------------------------
 # Rate limiter (optional — degrades gracefully if slowapi is not installed)
 # ---------------------------------------------------------------------------
 limiter = create_rate_limiter()
+
+def validate_startup_config(auth_cfg: Optional[AuthSettings] = None) -> str:
+    """Validate APP_ENV and production signing secrets before FastAPI accepts requests.
+
+    Fails closed when APP_ENV is missing, empty, or unsupported, rejects
+    import-time vs startup-time APP_ENV drift into production, and in production
+    requires independent, cryptographically strong JWT_SECRET_KEY and OTP_HMAC_SECRET.
+    """
+    resolved_env = validate_app_env(os.getenv("APP_ENV"))
+    if resolved_env == "production" and not settings.is_production:
+        raise AuthConfigurationError(
+            "Startup aborted: APP_ENV resolved to 'production' at startup, but application "
+            "settings were initialized in non-production mode. Restart the process with "
+            "APP_ENV=production set before import."
+        )
+    effective_env = "production" if (resolved_env == "production" or settings.is_production) else resolved_env
+
+    if effective_env == "production":
+        cfg = auth_cfg if auth_cfg is not None else auth_settings
+        jwt_val: Optional[str] = cfg.jwt_secret_key
+        if jwt_val == "" and auth_cfg is None and os.getenv("JWT_SECRET_KEY") is None:
+            jwt_val = None
+        otp_val: Optional[str] = cfg.otp_hmac_secret
+        if otp_val == "" and auth_cfg is None and os.getenv("OTP_HMAC_SECRET") is None:
+            otp_val = None
+        validate_auth_configuration(
+            app_env=effective_env,
+            jwt_secret_key=jwt_val,
+            otp_hmac_secret=otp_val,
+        )
+
+    return effective_env
+
 
 # ---------------------------------------------------------------------------
 # Application Lifespan (Startup & Shutdown)
 # ---------------------------------------------------------------------------
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    validate_startup_config()
     await init_db()
     worker: Optional[ModelReconcilerWorker] = getattr(app.state, "reconciler_worker", None)
     if worker is None or worker is model_reconciler_worker:
@@ -127,6 +214,18 @@ async def lifespan(app: FastAPI):
         try:
             await worker.stop()
         finally:
+            try:
+                from services.data.vector_store import reset_vector_store
+                reset_vector_store()
+            except Exception:
+                pass
+            try:
+                dm = getattr(app.state, "dataset_manager", dataset_manager)
+                engine = getattr(dm, "_engine", None)
+                if engine is not None and hasattr(engine, "close"):
+                    engine.close()
+            except Exception:
+                pass
             await close_db()
 
 
@@ -368,19 +467,23 @@ async def upload_file(
         validate_file_magic(contents, file.filename)
 
         # Full validation + preview parsing (size, encoding, duplicates, emptiness)
-        parsed_result = parse_dataset_bytes(
-            contents,
-            file.filename,
-            preview_limit=settings.upload_preview_limit,
-            max_bytes=settings.max_upload_bytes,
-        )
+        def _parse() -> tuple[Dict[str, Any], pd.DataFrame]:
+            parsed = parse_dataset_bytes(
+                contents,
+                file.filename,
+                preview_limit=settings.upload_preview_limit,
+                max_bytes=settings.max_upload_bytes,
+            )
+            # Re-parse the full DataFrame for storage
+            if file.filename.lower().endswith(".csv"):
+                return parsed, pd.read_csv(io.BytesIO(contents), encoding=detect_csv_encoding(contents))
+            return parsed, pd.read_excel(io.BytesIO(contents))
 
-        # Re-parse the full DataFrame for storage
-        if file.filename.lower().endswith(".csv"):
-            encoding = detect_csv_encoding(contents)
-            df = pd.read_csv(io.BytesIO(contents), encoding=encoding)
-        else:
-            df = pd.read_excel(io.BytesIO(contents))
+        # Off the event loop, or /health goes silent and the host restarts the app mid-upload.
+        # One at a time, so parallel uploads cannot multiply peak memory.
+        await _release_db_connections(current_user, None)  # uploads waiting here must not pin connections
+        async with _upload_parse_lock:
+            parsed_result, df = await asyncio.to_thread(_parse)
 
         dataset_id = parsed_result["dataset_id"]
         now_iso = datetime.now(timezone.utc).isoformat()
@@ -486,10 +589,10 @@ async def upload_file(
 
         # Enqueue the synchronized async RAG ingestion pipeline
         upload_session_factory = _make_bound_session_factory(db)
+        await _release_db_connections(current_user, db)
         background_tasks.add_task(
-            ingestion_pipeline.run_ingestion_async,
+            _index_in_turn,
             dataset_id,
-            df,
             file.filename,
             dataset_manager,
             user_id=str(current_user.id),
@@ -878,6 +981,7 @@ async def chat(
         },
     )
 
+    await _release_db_connections(current_user, db)
     try:
         chat_resp = await generate_chat_response_async(
             question=req.question,
@@ -1735,3 +1839,19 @@ async def health(dataset_manager: DatasetManager = Depends(get_dataset_manager))
         "datasets_loaded": 0,
         "database": db_health["status"],
     }
+
+
+@app.get("/ready")
+@app.get("/api/ready")
+@_exempt
+async def ready(response: Response) -> Dict[str, str]:
+    """Readiness probe: 503 until PostgreSQL answers.
+
+    For monitoring and release checks. The hosting platform restarts the app when its own
+    health check fails, so that check uses /health, which stays 200 during a database outage.
+    """
+    database = (await check_db_health(timeout=2.0))["status"]
+    if database != "connected":
+        response.status_code = 503
+        return {"status": "not_ready", "database": database}
+    return {"status": "ready", "database": database}

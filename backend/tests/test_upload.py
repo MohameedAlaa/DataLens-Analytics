@@ -321,3 +321,42 @@ async def test_upload_db_clean_none_user_distinguished_from_query_error(async_cl
         )
     finally:
         app.dependency_overrides.pop(get_optional_db_session, None)
+
+
+@pytest.mark.asyncio
+async def test_indexing_runs_one_dataset_at_a_time_and_marks_unloadable_data_failed(monkeypatch):
+    """Parallel indexing ran a 512 MB instance out of memory and database connections."""
+    import asyncio
+    import app as app_module
+
+    running, peak, indexed, updates = 0, 0, [], []
+
+    class Manager:
+        def get_dataset(self, dataset_id, user_id=None):
+            if dataset_id == "broken":
+                raise RuntimeError("storage unavailable")
+            return None if dataset_id == "deleted" else f"data of {dataset_id}"
+
+    async def fake_ingestion(dataset_id, df, filename, manager, *, user_id, session_factory):
+        nonlocal running, peak
+        running += 1
+        peak = max(peak, running)
+        await asyncio.sleep(0.01)
+        running -= 1
+        indexed.append((dataset_id, df))
+
+    async def fake_update(**kwargs):
+        updates.append((kwargs["dataset_id"], kwargs["db_indexing_status"]))
+
+    monkeypatch.setattr(app_module, "_indexing_lock", asyncio.Lock())
+    monkeypatch.setattr(app_module.ingestion_pipeline, "run_ingestion_async", fake_ingestion)
+    monkeypatch.setattr(app_module, "apply_guarded_dataset_update", fake_update)
+
+    await asyncio.gather(*(
+        app_module._index_in_turn(name, "f.csv", Manager(), "user", None)
+        for name in ("a", "broken", "b", "deleted", "c")
+    ))
+
+    assert peak == 1
+    assert indexed == [(name, f"data of {name}") for name in ("a", "b", "c")]
+    assert updates == [("broken", "FAILED")]

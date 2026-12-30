@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16-alpine
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_USER: datalens_ci
           POSTGRES_PASSWORD: datalens_ci_password

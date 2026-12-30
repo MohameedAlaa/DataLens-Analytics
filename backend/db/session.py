@@ -33,7 +33,8 @@ def get_engine(settings: Optional[DatabaseSettings] = None) -> Optional[AsyncEng
 
     if _async_engine is not None:
         current_url = _async_engine.url.render_as_string(hide_password=False)
-        if current_url != cfg.async_url:
+        target_url = cfg.engine_url or cfg.async_url
+        if current_url != target_url:
             logger.info("Reinitializing database engine for updated configuration: %s", cfg.safe_url)
             _async_engine = None
             _session_factory = None
@@ -43,9 +44,12 @@ def get_engine(settings: Optional[DatabaseSettings] = None) -> Optional[AsyncEng
             "echo": False,
             "future": True,
         }
+        if cfg.connect_args:
+            engine_kwargs["connect_args"] = dict(cfg.connect_args)
 
         # SQLite does not support connection pooling parameters
-        is_sqlite = cfg.async_url and cfg.async_url.startswith("sqlite")
+        target_url = cfg.engine_url or cfg.async_url
+        is_sqlite = target_url and target_url.startswith("sqlite")
         if not is_sqlite:
             engine_kwargs.update({
                 "pool_size": cfg.pool_size,
@@ -55,7 +59,7 @@ def get_engine(settings: Optional[DatabaseSettings] = None) -> Optional[AsyncEng
                 "pool_pre_ping": cfg.pool_pre_ping,
             })
 
-        _async_engine = create_async_engine(cfg.async_url, **engine_kwargs)
+        _async_engine = create_async_engine(target_url, **engine_kwargs)
         _session_factory = async_sessionmaker(
             bind=_async_engine,
             class_=AsyncSession,
@@ -134,11 +138,16 @@ async def check_db_health(
 
     # If custom settings were explicitly provided, use an ephemeral engine to avoid mutating singleton
     if settings is not None:
+        temp_kwargs: Dict[str, Any] = {
+            "poolclass": pool.NullPool,
+            "echo": False,
+            "future": True,
+        }
+        if cfg.connect_args:
+            temp_kwargs["connect_args"] = dict(cfg.connect_args)
         temp_engine = create_async_engine(
-            cfg.async_url,
-            poolclass=pool.NullPool,
-            echo=False,
-            future=True,
+            cfg.engine_url or cfg.async_url,
+            **temp_kwargs,
         )
         try:
             async def _ping_temp() -> None:

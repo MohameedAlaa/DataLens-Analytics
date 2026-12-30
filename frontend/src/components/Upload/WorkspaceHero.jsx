@@ -298,7 +298,7 @@ West,Enterprise,6100,25,Q2`,
 
               Supports standard tabular formats: <span className="font-semibold text-content-primary">CSV</span>,{' '}
 
-              <span className="font-semibold text-content-primary">Excel (.xlsx, .xls)</span> up to 50MB
+              <span className="font-semibold text-content-primary">Excel (.xlsx, .xls)</span> up to 10MB
 
             </p>
 

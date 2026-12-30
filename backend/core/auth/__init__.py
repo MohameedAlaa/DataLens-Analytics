@@ -1,6 +1,15 @@
 """Core authentication package."""
 
-from core.auth.config import AuthSettings, auth_settings
+from core.auth.config import (
+    AuthConfigurationError,
+    AuthSettings,
+    NON_PRODUCTION_APP_ENVS,
+    VALID_APP_ENVS,
+    auth_settings,
+    validate_app_env,
+    validate_auth_configuration,
+    validate_production_secret,
+)
 from core.auth.security import (
     AuthSecurityError,
     ExpiredTokenError,
@@ -18,10 +27,13 @@ from core.auth.security import (
 )
 
 __all__ = [
+    "AuthConfigurationError",
     "AuthSecurityError",
     "AuthSettings",
     "ExpiredTokenError",
     "InvalidTokenError",
+    "NON_PRODUCTION_APP_ENVS",
+    "VALID_APP_ENVS",
     "auth_settings",
     "compute_otp_hash",
     "create_access_token",
@@ -31,6 +43,9 @@ __all__ = [
     "hash_password",
     "hash_refresh_token",
     "needs_rehash",
+    "validate_app_env",
+    "validate_auth_configuration",
+    "validate_production_secret",
     "verify_otp_code",
     "verify_password",
 ]

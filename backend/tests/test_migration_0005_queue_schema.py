@@ -616,7 +616,7 @@ async def test_live_pg_migration_0005_roundtrip_and_non_empty_legacy_fixtures():
             )
 
         # 1. Upgrade 0004 -> 0005 with non-empty legacy jobs & existing datasets
-        await _alembic_async(settings.async_url, "upgrade", "head")
+        await _alembic_async(settings.async_url, "upgrade", "0005_job_queue_schema")
 
         async with engine.connect() as conn:
             rev = (
@@ -738,7 +738,7 @@ async def test_live_pg_migration_0005_roundtrip_and_non_empty_legacy_fixtures():
             assert after_down_jobs == 3
 
         # 3. Re-upgrade 0004 -> 0005 cleanly
-        await _alembic_async(settings.async_url, "upgrade", "head")
+        await _alembic_async(settings.async_url, "upgrade", "0005_job_queue_schema")
 
         async with engine.connect() as conn:
             rev_reup = (

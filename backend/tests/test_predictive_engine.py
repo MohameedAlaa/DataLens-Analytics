@@ -685,6 +685,24 @@ class TestSingleRowInference:
 class TestInferenceLatencyBenchmark:
     """Reproducible empirical benchmark for single-row inference latency across all supported architectures."""
 
+    def test_single_row_inference_uses_one_openmp_thread(self):
+        """Extra OpenMP threads only slow down one row; the caller's thread setting must be restored."""
+        from threadpoolctl import threadpool_info, threadpool_limits
+
+        def openmp_threads():
+            return {lib["num_threads"] for lib in threadpool_info() if lib["user_api"] == "openmp"}
+
+        class RecordingPipeline:
+            def predict(self, frame):
+                self.threads = openmp_threads()
+                return np.array([1.0])
+
+        pipeline = RecordingPipeline()
+        with threadpool_limits(limits=3, user_api="openmp"):
+            PredictiveEngine.predict_single(pipeline, {"x": "numeric"}, {"x": 1.0})
+            assert pipeline.threads == {1}
+            assert openmp_threads() == {3}
+
     @pytest.mark.parametrize("algo_name", ["Ridge", "RandomForestRegressor", "HistGradientBoostingRegressor"])
     def test_reproducible_single_row_latency_benchmark(self, synthetic_regression_df, algo_name):
         """Verify single-row inference latency with warm-up, timed iterations, and percentile metrics.

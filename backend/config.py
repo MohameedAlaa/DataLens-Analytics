@@ -5,15 +5,22 @@ everywhere instead of calling ``os.getenv`` directly throughout the codebase.
 
 Environment variables are read in this precedence order:
   1. Real environment (set by Docker / Vercel / system)
-  2. ``backend/.env`` file (local development)
-  3. Hard-coded defaults below
+  2. Repository root ``.env`` file (local development)
+  3. ``backend/.env`` file (local development)
+  4. Hard-coded defaults below
+
+A variable that is present but empty counts as set, so lower levels do not fill it.
+Every backend ``_load_dotenv`` caller must keep this order: the first file loaded wins.
 
 Security-sensitive variables (API keys) are *never* given defaults.
 """
 
 import os
 from pathlib import Path
-from typing import List
+from typing import List, Optional
+
+VALID_APP_ENVS = frozenset({"development", "test", "production"})
+NON_PRODUCTION_APP_ENVS = frozenset({"development", "test"})
 
 
 # ---------------------------------------------------------------------------
@@ -69,7 +76,7 @@ class _Settings:
 
     # --- AI / Google ---
     google_api_key: str = os.getenv("GOOGLE_API_KEY", "")
-    ai_model: str = os.getenv("AI_MODEL", "gemini-2.5-flash")
+    ai_model: str = os.getenv("AI_MODEL", "gemini-3.5-flash-lite")
 
     @property
     def ai_api_url(self) -> str:
@@ -79,11 +86,19 @@ class _Settings:
         return f"https://generativelanguage.googleapis.com/v1beta/models/{self.ai_model}:generateContent"
 
     # --- Vector database ---
+    vector_store_backend: str = os.getenv("VECTOR_STORE_BACKEND", "chroma").strip().lower()
     chroma_persist_dir: str = os.getenv("CHROMA_PERSIST_DIR", "./chroma_db")
 
     # --- Dataset storage engine ---
     storage_engine: str = os.getenv("STORAGE_ENGINE", "memory").lower()
     dataset_storage_dir: str = os.getenv("DATASET_STORAGE_DIR", "./dataset_storage")
+
+    # --- Supabase Storage (zero-cost persistent dataset storage on Render Free) ---
+    supabase_url: str = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+    supabase_service_role_key: str = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    supabase_storage_bucket: str = os.getenv("SUPABASE_STORAGE_BUCKET", "datalens-datasets").strip()
+    supabase_storage_timeout_seconds: float = float(os.getenv("SUPABASE_STORAGE_TIMEOUT_SECONDS", "30.0"))
+    supabase_storage_cache_items: int = int(os.getenv("SUPABASE_STORAGE_CACHE_ITEMS", "4"))
 
     # --- ML Model artifact storage engine ---
     model_storage_dir: str = os.getenv("MODEL_STORAGE_DIR", "./model_storage")
@@ -124,6 +139,14 @@ class _Settings:
     cors_allow_credentials: bool = os.getenv("CORS_ALLOW_CREDENTIALS", "false" if "*" in _env_list("CORS_ORIGINS", "") else "true").lower() == "true"
 
     def __init__(self):
+        # Validate explicitly configured APP_ENV immediately so invalid or empty
+        # values never silently fall back to development behavior.
+        if self._raw_app_env is not None:
+            if not self.app_env or self.app_env not in VALID_APP_ENVS:
+                raise ValueError(
+                    "Invalid APP_ENV configuration. Allowed values are: development, test, production."
+                )
+
         # Validate CORS in production
         if self.is_production and "*" in self.cors_origins:
             raise ValueError("Wildcard CORS origins (*) are not permitted in production.")
@@ -148,11 +171,17 @@ class _Settings:
     log_format: str = os.getenv("LOG_FORMAT", "json")   # "json" | "text"
 
     # --- App metadata ---
-    app_env: str = os.getenv("APP_ENV", "development")
+    _raw_app_env: Optional[str] = os.getenv("APP_ENV")
+    app_env: str = _raw_app_env.strip().lower() if _raw_app_env is not None else ""
 
     @property
     def is_production(self) -> bool:
-        return self.app_env.lower() == "production"
+        """Fail-closed production check.
+
+        Only explicit 'development' or 'test' disables production protections;
+        missing, empty, or invalid APP_ENV values never silently select development.
+        """
+        return self.app_env.strip().lower() not in NON_PRODUCTION_APP_ENVS
 
 
 settings = _Settings()

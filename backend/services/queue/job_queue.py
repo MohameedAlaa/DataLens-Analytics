@@ -44,18 +44,8 @@ from typing import Any, AsyncIterator, Dict, FrozenSet, List, Optional, Sequence
 import uuid
 
 from sqlalchemy import select, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import EmulatedDBAPIException, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
-
-try:
-    from sqlalchemy.exc import EmulatedDBAPIException as _TrustedDBAPIWrapperError
-except ImportError:  # pragma: no cover - SQLAlchemy <2.1 compatibility fallback
-    try:
-        from sqlalchemy.connectors.asyncio import (  # type: ignore[assignment]
-            AsyncAdapt_Error as _TrustedDBAPIWrapperError,
-        )
-    except ImportError:
-        _TrustedDBAPIWrapperError = ()  # type: ignore[assignment]
 
 try:
     from db.locks import LockHelper, LockMode
@@ -712,7 +702,7 @@ def _extract_pg_integrity_metadata(exc: IntegrityError) -> Tuple[Optional[str], 
     - Never traverses generic Python `__cause__` or `__context__`.
     - Never performs arbitrary graph/BFS traversal across exception chains.
     - Unwraps at most ONE direct driver exception ONLY when `exc.orig` is a verified
-      SQLAlchemy DBAPI adapter wrapper (`EmulatedDBAPIException` / `AsyncAdapt_Error`).
+      SQLAlchemy DBAPI adapter wrapper (`EmulatedDBAPIException`).
     - Enforces SQLSTATE consistency between wrapper and driver exception whenever both are present.
     - Fails closed whenever metadata is incomplete or contradictory.
     """
@@ -724,7 +714,7 @@ def _extract_pg_integrity_metadata(exc: IntegrityError) -> Tuple[Optional[str], 
     if orig_sqlstate is not None and orig_constraint is not None:
         return orig_sqlstate, orig_constraint
 
-    if not (_TrustedDBAPIWrapperError and isinstance(orig, _TrustedDBAPIWrapperError)):
+    if not isinstance(orig, EmulatedDBAPIException):
         return orig_sqlstate, orig_constraint
 
     drv: Any = None

@@ -10,11 +10,9 @@ from typing import Any, Dict, List, Optional
 import os
 import threading
 
-try:
-    import chromadb
-    from chromadb.config import Settings
-except ImportError:
-    chromadb = None
+# Lazy-loaded inside ChromaVectorStore.__init__ to keep startup RSS low (~17-80 MB saved)
+# when VECTOR_STORE_BACKEND=pgvector on memory-constrained Render Free instances.
+chromadb = None
 
 from services.ai.rag.chunker import Chunk
 
@@ -58,8 +56,13 @@ class ChromaVectorStore(BaseVectorStore):
     """Vector store using local ChromaDB."""
 
     def __init__(self, collection_name: str = "datalens_rag_v2", persist_directory: str = None):
+        global chromadb
         if chromadb is None:
-            raise RuntimeError("chromadb is not installed.")
+            try:
+                import chromadb as _chromadb
+                chromadb = _chromadb
+            except ImportError as exc:
+                raise RuntimeError("chromadb is not installed.") from exc
 
         if not persist_directory:
             try:
@@ -233,11 +236,61 @@ class ChromaVectorStore(BaseVectorStore):
         return self.count_vectors(dataset_id, user_id=user_id) > 0
 
 
+import sys
+import threading
+
 _global_vector_store = None
+_vector_store_lock = threading.Lock()
+
+
+def reset_vector_store() -> None:
+    """Reset and cleanly close the cached global vector store singleton (used in tests/shutdown)."""
+    global _global_vector_store
+    with _vector_store_lock:
+        store = _global_vector_store
+        _global_vector_store = None
+    if store is not None and hasattr(store, "close"):
+        try:
+            store.close()
+        except Exception:
+            pass
+
 
 def get_vector_store() -> BaseVectorStore:
-    """Get the global application-scoped vector store instance."""
+    """Get the global application-scoped vector store instance (thread-safe).
+
+    Selects `PgVectorStore` when `VECTOR_STORE_BACKEND=pgvector` (zero-cost persistent
+    Supabase PostgreSQL vectors with zero ChromaDB memory overhead) and defaults to
+    `ChromaVectorStore` for local development and existing tests.
+    """
     global _global_vector_store
-    if _global_vector_store is None:
-        _global_vector_store = ChromaVectorStore()
-    return _global_vector_store
+    if _global_vector_store is not None:
+        return _global_vector_store
+    with _vector_store_lock:
+        if _global_vector_store is None:
+            backend_choice = os.getenv("VECTOR_STORE_BACKEND", "").strip().lower()
+            if not backend_choice:
+                try:
+                    from backend.config import settings
+                    backend_choice = getattr(settings, "vector_store_backend", "chroma")
+                except ImportError:
+                    try:
+                        from config import settings
+                        backend_choice = getattr(settings, "vector_store_backend", "chroma")
+                    except ImportError:
+                        backend_choice = "chroma"
+
+            if backend_choice == "pgvector":
+                try:
+                    from services.data.pgvector_store import PgVectorStore
+                except ImportError:
+                    from backend.services.data.pgvector_store import PgVectorStore
+                _global_vector_store = PgVectorStore()
+            else:
+                _global_vector_store = ChromaVectorStore()
+        return _global_vector_store
+
+
+if __name__ in sys.modules:
+    sys.modules["backend.services.data.vector_store"] = sys.modules[__name__]
+    sys.modules["services.data.vector_store"] = sys.modules[__name__]

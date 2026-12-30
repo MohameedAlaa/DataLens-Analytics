@@ -6,7 +6,7 @@ from logging.config import fileConfig
 import os
 import sys
 from pathlib import Path
-from typing import Mapping, Optional
+from typing import Any, Dict, Mapping, Optional
 from urllib.parse import urlsplit
 
 # Capture process-provided DATABASE_URL BEFORE importing db.config (which loads .env files).
@@ -98,6 +98,17 @@ def _get_protected_databases(env_vars: Mapping[str, str]) -> set[str]:
     return protected
 
 
+def _is_hosted_supabase_postgres(db_name: str, safe_url: str) -> bool:
+    """Return True only when targeting Supabase's mandatory remote 'postgres' database."""
+    if db_name.lower() != "postgres":
+        return False
+    try:
+        host = (urlsplit(safe_url).hostname or "").strip().lower()
+    except Exception:
+        return False
+    return host.endswith((".supabase.co", ".supabase.com"))
+
+
 def _assert_protected_database_allowed(
     db_name: str,
     safe_url: str,
@@ -109,7 +120,8 @@ def _assert_protected_database_allowed(
         return
 
     app_env = env_vars.get("APP_ENV", "").strip().lower()
-    if app_env == "production":
+    hosted_supabase_pg = _is_hosted_supabase_postgres(db_name, safe_url)
+    if app_env == "production" and not hosted_supabase_pg:
         raise AlembicTargetSafetyError(
             f"Refusing Alembic migration against protected database '{db_name}' ({safe_url}) in APP_ENV=production."
         )
@@ -129,6 +141,13 @@ def _assert_protected_database_allowed(
         raise AlembicTargetSafetyError(
             f"Refusing Alembic migration against protected database '{db_name}' ({safe_url}): "
             "confirmation target does not match resolved database name."
+        )
+
+    allowed_envs = ("development", "test", "production") if hosted_supabase_pg else ("development", "test")
+    if app_env not in allowed_envs:
+        raise AlembicTargetSafetyError(
+            f"Refusing Alembic migration against protected database '{db_name}' ({safe_url}): "
+            "protected-database overrides require explicit APP_ENV='development' or 'test'."
         )
 
 
@@ -323,9 +342,16 @@ async def run_async_migrations() -> None:
     target = _get_resolved_target()
     x_args = context.get_x_argument(as_dictionary=True)
 
+    from db.config import extract_asyncpg_connect_args
+
+    engine_url, connect_args = extract_asyncpg_connect_args(target.url)
+    engine_kwargs: Dict[str, Any] = {"poolclass": pool.NullPool}
+    if connect_args:
+        engine_kwargs["connect_args"] = connect_args
+
     connectable = create_async_engine(
-        target.url,
-        poolclass=pool.NullPool,
+        engine_url or target.url,
+        **engine_kwargs,
     )
 
     try:

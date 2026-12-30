@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import os
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -13,7 +14,12 @@ import argon2
 from argon2 import PasswordHasher
 import jwt
 
-from core.auth.config import auth_settings
+from core.auth.config import (
+    AuthConfigurationError,
+    auth_settings,
+    validate_app_env,
+    validate_auth_configuration,
+)
 
 # ---------------------------------------------------------------------------
 # Argon2id Password Hasher (OWASP recommended parameters)
@@ -77,6 +83,22 @@ def generate_otp_code() -> str:
     return f"{code_int:06d}"
 
 
+def _ensure_runtime_secret_configured(var_name: str, secret_value: str) -> str:
+    """Fail closed if called outside explicit dev/test with missing/weak secrets or invalid APP_ENV."""
+    if not secret_value or not secret_value.strip():
+        raise AuthConfigurationError(
+            f"{var_name} is not configured. Refusing cryptographic operation without a secret."
+        )
+    resolved_env = validate_app_env(os.getenv("APP_ENV"))
+    if resolved_env == "production":
+        validate_auth_configuration(
+            app_env=resolved_env,
+            jwt_secret_key=auth_settings.jwt_secret_key,
+            otp_hmac_secret=auth_settings.otp_hmac_secret,
+        )
+    return secret_value
+
+
 def compute_otp_hash(
     challenge_id: Union[str, uuid.UUID],
     purpose: str,
@@ -89,7 +111,17 @@ def compute_otp_hash(
     Prevents offline rainbow table / brute-force attacks against the 6-digit space
     if database records are exposed.
     """
-    secret = (secret_key or auth_settings.otp_hmac_secret).encode("utf-8")
+    if secret_key is not None:
+        if not secret_key or not secret_key.strip():
+            raise AuthConfigurationError(
+                "OTP_HMAC_SECRET is not configured. Refusing to compute OTP digest without a secret."
+            )
+        resolved_secret = secret_key
+    else:
+        resolved_secret = _ensure_runtime_secret_configured(
+            "OTP_HMAC_SECRET", auth_settings.otp_hmac_secret
+        )
+    secret = resolved_secret.encode("utf-8")
     normalized_message = (
         f"{str(challenge_id)}:"
         f"{purpose.strip().lower()}:"
@@ -139,6 +171,10 @@ def create_access_token(
     expires_delta: Optional[timedelta] = None,
 ) -> str:
     """Issue a signed JWT access token with restricted algorithm and standard claims."""
+    signing_key = _ensure_runtime_secret_configured(
+        "JWT_SECRET_KEY", auth_settings.jwt_secret_key
+    )
+
     now = datetime.now(timezone.utc)
     delta = expires_delta or timedelta(seconds=auth_settings.access_token_ttl_seconds)
     exp = now + delta
@@ -155,7 +191,7 @@ def create_access_token(
 
     return jwt.encode(
         payload,
-        auth_settings.jwt_secret_key,
+        signing_key,
         algorithm=auth_settings.jwt_algorithm,
     )
 
@@ -165,10 +201,14 @@ def decode_access_token(token: str) -> Dict[str, Any]:
 
     Validates signature, allowed algorithm, expiry, issuer, and audience.
     """
+    signing_key = _ensure_runtime_secret_configured(
+        "JWT_SECRET_KEY", auth_settings.jwt_secret_key
+    )
+
     try:
         payload = jwt.decode(
             token,
-            auth_settings.jwt_secret_key,
+            signing_key,
             algorithms=[auth_settings.jwt_algorithm],
             issuer=auth_settings.jwt_issuer,
             audience=auth_settings.jwt_audience,

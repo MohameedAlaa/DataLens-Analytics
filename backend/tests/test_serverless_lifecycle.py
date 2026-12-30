@@ -10,7 +10,10 @@ Demonstrates:
 """
 
 import io
+import multiprocessing
 import sys
+import threading
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 import pandas as pd
 import pytest
@@ -202,3 +205,53 @@ def test_production_warning_on_inmemory_engine(caplog, monkeypatch):
 
     assert any("PRODUCTION WARNING" in record.message for record in caplog.records)
 
+
+def test_disk_storage_engine_removes_probe_when_probe_creation_fails(monkeypatch, tmp_path):
+    """A probe that was created but then errored is still cleaned up, and the error still surfaces."""
+    real_touch = Path.touch
+
+    def touch_then_fail(self, *args, **kwargs):
+        real_touch(self, *args, **kwargs)
+        raise OSError("simulated I/O error after create")
+
+    monkeypatch.setattr(Path, "touch", touch_then_fail)
+
+    with pytest.raises(RuntimeError, match="simulated I/O error after create"):
+        DiskStorageEngine(storage_dir=tmp_path)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_concurrent_thread_init_with_overlapping_probes(monkeypatch, tmp_path):
+    """Every worker holds its probe before any worker removes one, forcing the worst interleaving."""
+    workers = 8
+    all_probes_created = threading.Barrier(workers, timeout=30)
+    real_touch = Path.touch
+
+    def touch_then_wait(self, *args, **kwargs):
+        real_touch(self, *args, **kwargs)
+        all_probes_created.wait()
+
+    monkeypatch.setattr(Path, "touch", touch_then_wait)
+
+    with ThreadPoolExecutor(workers) as pool:
+        futures = [pool.submit(DiskStorageEngine, tmp_path) for _ in range(workers)]
+        for future in futures:
+            future.result(timeout=60)
+    assert list(tmp_path.iterdir()) == []
+
+
+def _init_disk_engine_repeatedly(storage_dir: str) -> int:
+    for _ in range(100):
+        DiskStorageEngine(storage_dir)
+    return 100
+
+
+def test_concurrent_process_init_on_shared_directory(tmp_path):
+    """Separate OS processes initialize against one directory without colliding."""
+    (tmp_path / "existing.parquet").write_bytes(b"untouched")
+    workers = 4
+    with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as pool:
+        futures = [pool.submit(_init_disk_engine_repeatedly, str(tmp_path)) for _ in range(workers)]
+        assert [future.result(timeout=120) for future in futures] == [100] * workers
+    assert [path.name for path in tmp_path.iterdir()] == ["existing.parquet"]
+    assert (tmp_path / "existing.parquet").read_bytes() == b"untouched"

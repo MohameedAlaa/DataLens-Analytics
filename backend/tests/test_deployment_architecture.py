@@ -110,6 +110,7 @@ def test_canonical_backend_route_coverage():
         "/stats/{dataset_id}", "/api/stats/{dataset_id}",
         "/categories", "/api/categories",
         "/health", "/api/health",
+        "/ready", "/api/ready",
     ]
     for route in required_routes:
         assert route in routes, f"Required canonical route '{route}' missing from backend/app.py"
@@ -117,8 +118,8 @@ def test_canonical_backend_route_coverage():
 
 def test_production_deployment_configuration_alignment():
     """Verify that deployment configuration files align on the decoupled architecture:
-    - frontend/vercel.json rewrites /api/* to the Render backend service.
-    - render.yaml configures the persistent backend web service on backend/app.py.
+    - frontend/vercel.json rewrites /api/* to the active Render backend service.
+    - render.yaml configures the FastAPI web service on backend/app.py with Supabase persistence.
     - root vercel.json is absent to prevent accidental serverless routing to api/.
     """
     import json
@@ -129,7 +130,7 @@ def test_production_deployment_configuration_alignment():
     # 1. Root vercel.json must not exist (prevents accidental serverless deployment of api/)
     assert not (repo_root / "vercel.json").exists(), "Root vercel.json should remain absent"
 
-    # 2. frontend/vercel.json must rewrite /api/* to the Render backend service
+    # 2. frontend/vercel.json must rewrite /api/* to the active Render backend service
     frontend_vercel = repo_root / "frontend" / "vercel.json"
     assert frontend_vercel.exists(), "frontend/vercel.json must exist"
     with open(frontend_vercel, "r", encoding="utf-8") as f:
@@ -137,9 +138,11 @@ def test_production_deployment_configuration_alignment():
     rewrites = v_data.get("rewrites", [])
     api_rewrite = next((r for r in rewrites if r.get("source") == "/api/(.*)"), None)
     assert api_rewrite is not None, "frontend/vercel.json must include /api/(.*) rewrite"
-    assert "onrender.com" in api_rewrite["destination"], "Rewrite must target Render backend"
+    assert "datalens-analytics-8p00.onrender.com" in api_rewrite["destination"], (
+        "Rewrite must target active Render backend service"
+    )
 
-    # 3. render.yaml must target backend/app.py with single worker
+    # 3. render.yaml must target backend/app.py on Render Free with Supabase Storage & pgvector
     render_yaml = repo_root / "render.yaml"
     assert render_yaml.exists(), "render.yaml must exist"
     with open(render_yaml, "r", encoding="utf-8") as f:
@@ -148,5 +151,11 @@ def test_production_deployment_configuration_alignment():
     assert len(services) >= 1
     backend_service = services[0]
     assert backend_service["rootDir"] == "backend"
-    assert "app:app" in backend_service["startCommand"]
-    assert "--workers 1" in backend_service["startCommand"]
+    assert backend_service["plan"] == "free"
+    assert backend_service["healthCheckPath"] == "/health"
+    assert backend_service["startCommand"] == "uvicorn app:app --host 0.0.0.0 --port $PORT --workers 1"
+    env_map = {e["key"]: e.get("value") for e in backend_service.get("envVars", [])}
+    assert env_map.get("STORAGE_ENGINE") == "supabase"
+    assert env_map.get("VECTOR_STORE_BACKEND") == "pgvector"
+    assert env_map.get("CORS_ALLOW_CREDENTIALS") == "true"
+    assert env_map.get("COOKIE_SAMESITE") == "lax"

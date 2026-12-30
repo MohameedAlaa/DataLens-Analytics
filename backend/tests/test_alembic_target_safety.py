@@ -400,7 +400,7 @@ async def test_ci_style_and_programmatic_callers_compatible_with_datalens_test()
         env_overrides={"DATABASE_URL": settings.async_url},
     )
     assert res_ci.returncode == 0, res_ci.stderr
-    assert "0005_job_queue_schema" in (res_ci.stdout + res_ci.stderr)
+    assert any(rev in (res_ci.stdout + res_ci.stderr) for rev in ("0007_supabase_data_api_lockdown", "0005_job_queue_schema"))
 
     # 2. Programmatic Config.set_main_option() caller (even if os.environ has .env's datalens_dev)
     cfg = Config(str(ALEMBIC_INI_PATH))

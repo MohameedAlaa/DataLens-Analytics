@@ -44,7 +44,7 @@ import re
 import stat
 import threading
 import time
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple, Union
 import uuid
 
 try:
@@ -52,19 +52,62 @@ try:
 except ImportError:
     _fcntl = None  # type: ignore[assignment]
 
-import joblib
-from sklearn.base import BaseEstimator
-from sklearn.compose import ColumnTransformer
-from sklearn.ensemble import (
-    HistGradientBoostingClassifier,
-    HistGradientBoostingRegressor,
-    RandomForestClassifier,
-    RandomForestRegressor,
-)
-from sklearn.exceptions import NotFittedError
-from sklearn.linear_model import LogisticRegression, Ridge
-from sklearn.pipeline import Pipeline
-from sklearn.utils.validation import check_is_fitted
+if TYPE_CHECKING:
+    from sklearn.pipeline import Pipeline
+
+# Heavy ML packages (`joblib`, `scikit-learn`, `scipy`) are loaded lazily on first
+# save/load/validation call to keep FastAPI startup RSS well within Render Free's 512 MB limit.
+_SKLEARN_DEPS_CACHE: Optional[Tuple[Any, ...]] = None
+_JOBLIB_MODULE: Any = None
+
+
+def _get_joblib() -> Any:
+    global _JOBLIB_MODULE
+    if _JOBLIB_MODULE is None:
+        import joblib as _joblib
+        _JOBLIB_MODULE = _joblib
+    return _JOBLIB_MODULE
+
+
+def _get_sklearn_deps() -> Tuple[Any, ...]:
+    global _SKLEARN_DEPS_CACHE
+    if _SKLEARN_DEPS_CACHE is None:
+        from sklearn.base import BaseEstimator
+        from sklearn.compose import ColumnTransformer
+        from sklearn.ensemble import (
+            HistGradientBoostingClassifier,
+            HistGradientBoostingRegressor,
+            RandomForestClassifier,
+            RandomForestRegressor,
+        )
+        from sklearn.exceptions import NotFittedError
+        from sklearn.linear_model import LogisticRegression, Ridge
+        from sklearn.pipeline import Pipeline
+        from sklearn.utils.validation import check_is_fitted
+
+        allowed = (
+            Ridge,
+            RandomForestRegressor,
+            HistGradientBoostingRegressor,
+            LogisticRegression,
+            RandomForestClassifier,
+            HistGradientBoostingClassifier,
+        )
+        _SKLEARN_DEPS_CACHE = (
+            BaseEstimator,
+            ColumnTransformer,
+            NotFittedError,
+            Pipeline,
+            check_is_fitted,
+            allowed,
+        )
+    return _SKLEARN_DEPS_CACHE
+
+
+def __getattr__(name: str) -> Any:
+    if name == "ALLOWED_DATALENS_ESTIMATORS":
+        return _get_sklearn_deps()[5]
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 try:
     from config import settings
@@ -86,15 +129,8 @@ _CANONICAL_UUID_RE = re.compile(
 _HASH_CHUNK_SIZE = 65536  # 64 KiB streaming chunks
 _FILE_ATTRIBUTE_REPARSE_POINT = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
 
-# Allowed canonical estimator classes produced by DataLens PredictiveEngine
-ALLOWED_DATALENS_ESTIMATORS: Tuple[type, ...] = (
-    Ridge,
-    RandomForestRegressor,
-    HistGradientBoostingRegressor,
-    LogisticRegression,
-    RandomForestClassifier,
-    HistGradientBoostingClassifier,
-)
+# Allowed canonical estimator classes are resolved lazily via `_get_sklearn_deps()` / `__getattr__`
+# so importing ModelStorageEngine at FastAPI startup does not eagerly import scikit-learn.
 
 # Detect whether full POSIX dir_fd descriptor-relative operations are supported
 SUPPORTS_POSIX_DIR_FD: bool = (
@@ -375,7 +411,7 @@ def _is_symlink_or_reparse_point(st: os.stat_result) -> bool:
     return False
 
 
-def _validate_datalens_pipeline(model_object: Any) -> Pipeline:
+def _validate_datalens_pipeline(model_object: Any) -> "Pipeline":
     """Verify that model_object is a genuine fitted DataLens scikit-learn Pipeline.
 
     DataLens PredictiveEngine constructs pipelines with:
@@ -386,6 +422,15 @@ def _validate_datalens_pipeline(model_object: Any) -> Pipeline:
         raise IncompatibleArtifactError(
             "Model artifact must be a fitted scikit-learn Pipeline instance, not None or a class."
         )
+
+    (
+        BaseEstimator,
+        ColumnTransformer,
+        NotFittedError,
+        Pipeline,
+        check_is_fitted,
+        allowed_estimators,
+    ) = _get_sklearn_deps()
 
     if not isinstance(model_object, Pipeline):
         raise IncompatibleArtifactError(
@@ -410,7 +455,7 @@ def _validate_datalens_pipeline(model_object: Any) -> Pipeline:
         )
 
     if not isinstance(estimator, BaseEstimator) or not isinstance(
-        estimator, ALLOWED_DATALENS_ESTIMATORS
+        estimator, allowed_estimators
     ):
         raise IncompatibleArtifactError(
             f"Pipeline 'estimator' step '{type(estimator).__name__}' is not a supported DataLens baseline estimator."
@@ -635,7 +680,7 @@ class ModelStorageEngine:
             )
 
         try:
-            loaded_obj = joblib.load(io.BytesIO(raw_bytes))
+            loaded_obj = _get_joblib().load(io.BytesIO(raw_bytes))
         except Exception as exc:
             raise ArtifactIntegrityError(
                 f"Failed to deserialize model artifact '{clean_model}': {exc}"
@@ -1027,7 +1072,7 @@ class ModelStorageEngine:
             try:
                 with os.fdopen(tmp_fd, "wb+") as tmp_file:
                     try:
-                        joblib.dump(pipeline, tmp_file, compress=3)
+                        _get_joblib().dump(pipeline, tmp_file, compress=3)
                         tmp_file.flush()
                         os.fsync(tmp_file.fileno())
                     except Exception as exc:
@@ -2038,7 +2083,7 @@ class ModelStorageEngine:
         try:
             with os.fdopen(tmp_fd, "wb+") as tmp_file:
                 try:
-                    joblib.dump(pipeline, tmp_file, compress=3)
+                    _get_joblib().dump(pipeline, tmp_file, compress=3)
                     tmp_file.flush()
                     os.fsync(tmp_file.fileno())
                 except Exception as exc:

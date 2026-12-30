@@ -38,6 +38,7 @@ import multiprocessing as mp
 import os
 from pathlib import Path
 import subprocess
+import time
 from typing import Any, Dict, List, Optional
 import uuid
 
@@ -81,9 +82,10 @@ from services.ml.schemas import (
     TrainingEngineResult,
 )
 
-PG_TEST_URL = os.getenv(
-    "TEST_DATABASE_URL",
-    "postgresql+asyncpg://postgres@127.0.0.1:5432/datalens_test",
+PG_TEST_URL = (
+    os.getenv("TEST_DATABASE_URL")
+    or os.getenv("DATABASE_TEST_URL")
+    or "postgresql+asyncpg://postgres@127.0.0.1:5432/datalens_test"
 )
 
 
@@ -367,6 +369,20 @@ async def _terminate_in_flight_reg_task(
 # ============================================================================
 # Multi-Process Worker Subprocess Entrypoints (Scenario 8)
 # ============================================================================
+
+
+def _boot_then_run(booted_event: Any, entry: Any, *args: Any) -> None:
+    """Child target: reaching this line means the interpreter and every import are loaded."""
+    booted_event.set()
+    entry(*args)
+
+
+def _await_boot(proc: Any, booted_event: Any) -> None:
+    """Wait out interpreter start and imports, so later deadlines time only the worker itself."""
+    deadline = time.monotonic() + 120.0
+    while not booted_event.wait(timeout=0.2):
+        assert proc.is_alive(), f"Child process died while starting (exitcode={proc.exitcode})"
+        assert time.monotonic() < deadline, "Child process never finished starting"
 
 
 def _multiprocess_worker_claim_entry(
@@ -1596,13 +1612,16 @@ async def test_scenario_8_multi_worker_and_multiprocess_claim_coordination(
 
         # Part A: Separate OS process holds the 5001 Reconciler Claim Lock while parent worker tries to reconcile
         ctx = mp.get_context("spawn")
+        booted_event = ctx.Event()
         entered_event = ctx.Event()
         release_event = ctx.Event()
         result_queue = ctx.Queue()
 
         proc = ctx.Process(
-            target=_multiprocess_worker_claim_entry,
+            target=_boot_then_run,
             args=(
+                booted_event,
+                _multiprocess_worker_claim_entry,
                 PG_TEST_URL,
                 str(model_dir),
                 str(dataset_dir),
@@ -1623,6 +1642,7 @@ async def test_scenario_8_multi_worker_and_multiprocess_claim_coordination(
             lock_engine=pg_engine,
         )
         try:
+            _await_boot(proc, booted_event)
             assert entered_event.wait(timeout=15.0), "Child process did not enter claim lock in time"
 
             # While child OS process holds namespace 5001 lock for `did`, parent worker skips `did`!
@@ -1654,26 +1674,29 @@ async def test_scenario_8_multi_worker_and_multiprocess_claim_coordination(
         )
 
         barrier_event = ctx.Event()
+        booted_1 = ctx.Event()
+        booted_2 = ctx.Event()
         ready_1 = ctx.Event()
         ready_2 = ctx.Event()
         cycle_queue = ctx.Queue()
         p1 = ctx.Process(
-            target=_multiprocess_concurrent_cycle_entry,
-            args=(PG_TEST_URL, str(model_dir), str(dataset_dir), barrier_event, cycle_queue, 30.0, ready_1),
+            target=_boot_then_run,
+            args=(booted_1, _multiprocess_concurrent_cycle_entry, PG_TEST_URL, str(model_dir), str(dataset_dir), barrier_event, cycle_queue, 30.0, ready_1),
         )
         p2 = ctx.Process(
-            target=_multiprocess_concurrent_cycle_entry,
-            args=(PG_TEST_URL, str(model_dir), str(dataset_dir), barrier_event, cycle_queue, 30.0, ready_2),
+            target=_boot_then_run,
+            args=(booted_2, _multiprocess_concurrent_cycle_entry, PG_TEST_URL, str(model_dir), str(dataset_dir), barrier_event, cycle_queue, 30.0, ready_2),
         )
-        # Start sequentially until each worker reaches the shared barrier so initialization
-        # does not contend on DiskStorageEngine's shared .write_probe file; both still enter
-        # worker.run_cycle() simultaneously when barrier_event is released.
-        p1.start()
+        # Boot both together so p1's 30 s barrier limit does not also have to cover p2's start-up;
+        # both enter worker.run_cycle() simultaneously when barrier_event is released.
         try:
+            p1.start()
+            p2.start()
+            _await_boot(p1, booted_1)
+            _await_boot(p2, booted_2)
             assert ready_1.wait(timeout=20.0), (
                 f"Child process p1 did not reach barrier in time (exitcode={p1.exitcode})"
             )
-            p2.start()
             assert ready_2.wait(timeout=20.0), (
                 f"Child process p2 did not reach barrier in time (exitcode={p2.exitcode})"
             )
@@ -1721,12 +1744,15 @@ def test_multiprocess_barrier_timeout_terminates_cleanly(
 
     ctx = mp.get_context("spawn")
     barrier_event = ctx.Event()  # Intentionally NEVER set
+    booted_event = ctx.Event()
     ready_event = ctx.Event()
     cycle_queue = ctx.Queue()
 
     proc = ctx.Process(
-        target=_multiprocess_concurrent_cycle_entry,
+        target=_boot_then_run,
         args=(
+            booted_event,
+            _multiprocess_concurrent_cycle_entry,
             PG_TEST_URL,
             str(model_dir),
             str(dataset_dir),
@@ -1738,6 +1764,7 @@ def test_multiprocess_barrier_timeout_terminates_cleanly(
     )
     proc.start()
     try:
+        _await_boot(proc, booted_event)
         assert ready_event.wait(timeout=20.0), "Child process did not reach barrier in time"
         proc.join(timeout=5.0)
         assert not proc.is_alive(), "Child process hung past barrier timeout!"

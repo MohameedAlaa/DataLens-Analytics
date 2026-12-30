@@ -31,14 +31,18 @@ test_user = User(
 
 
 @pytest.mark.anyio
-async def test_event_loop_responsiveness_during_profiling():
+async def test_event_loop_responsiveness_during_profiling(monkeypatch):
     """Verify concurrent requests remain responsive and execute concurrently while profiling a large dataset."""
     # Setup dependency overrides for auth and db
-    app.dependency_overrides[get_current_verified_user] = lambda: test_user
-    app.dependency_overrides[get_current_user] = lambda: test_user
+    monkeypatch.setitem(app.dependency_overrides, get_current_verified_user, lambda: test_user)
+    monkeypatch.setitem(app.dependency_overrides, get_current_user, lambda: test_user)
     from app import get_optional_db_session
     from conftest import _MockTestDBSession
-    app.dependency_overrides[get_optional_db_session] = lambda: _MockTestDBSession(user_id=test_user.id)
+    monkeypatch.setitem(
+        app.dependency_overrides,
+        get_optional_db_session,
+        lambda: _MockTestDBSession(user_id=test_user.id),
+    )
 
     # Store a dataset (~100,000 rows) in dataset_manager
     dm = app.state.dataset_manager

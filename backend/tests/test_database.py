@@ -110,6 +110,25 @@ def test_health_api_endpoint_reflects_database_status(client):
     assert "datasets_loaded" in data
 
 
+@pytest.mark.parametrize(
+    "database, code, status",
+    [("connected", 200, "ready"), ("unreachable", 503, "not_ready"), ("not_configured", 503, "not_ready")],
+)
+def test_ready_endpoint_requires_database_while_health_stays_up(client, monkeypatch, database, code, status):
+    """/ready follows PostgreSQL; /health must stay 200 so a database outage does not restart the app."""
+    import app as app_module
+
+    async def fake_db_health(timeout):
+        return {"status": database}
+
+    monkeypatch.setattr(app_module, "check_db_health", fake_db_health)
+    for path in ("/ready", "/api/ready"):
+        res = client.get(path)
+        assert res.status_code == code
+        assert res.json() == {"status": status, "database": database}
+    assert client.get("/health").status_code == 200
+
+
 # ---------------------------------------------------------------------------
 # 3. Model Metadata and Schema Constraints
 # ---------------------------------------------------------------------------
@@ -357,7 +376,11 @@ def test_alembic_configuration_and_migration_discovery():
     heads = script.get_heads()
 
     assert len(heads) == 1
-    assert heads[0] == "0005_job_queue_schema"
+    assert heads[0] == "0007_supabase_data_api_lockdown"
+
+    rev_0007 = script.get_revision("0007_supabase_data_api_lockdown")
+    assert rev_0007 is not None
+    assert rev_0007.down_revision == "0006_pgvector_rag_chunks"
 
     rev_0005 = script.get_revision("0005_job_queue_schema")
     assert rev_0005 is not None

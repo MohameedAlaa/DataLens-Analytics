@@ -363,9 +363,13 @@ class DiskStorageEngine(BaseStorageEngine):
             self._root_dev = st_root.st_dev
             self._root_ino = st_root.st_ino
             # Probe write permissions to fail fast if persistent storage is misconfigured/read-only
-            probe_file = self.storage_dir / ".write_probe"
-            probe_file.touch()
-            probe_file.unlink()
+            # Unique per call: workers sharing a volume must not touch or unlink each other's probe.
+            # Not `tempfile`: on Windows it retries endlessly when the directory denies writes.
+            probe_file = self.storage_dir / f".write_probe_{uuid.uuid4().hex}"
+            try:
+                probe_file.touch(exist_ok=False)
+            finally:
+                probe_file.unlink(missing_ok=True)
         except StorageSecurityError:
             raise
         except Exception as exc:
@@ -1593,7 +1597,8 @@ async def apply_guarded_dataset_update(
                 rec.summary_metadata = merged_summary
 
             if metadata_updates is not None:
-                dataset_manager.update_metadata_if_exists(
+                await asyncio.to_thread(
+                    dataset_manager.update_metadata_if_exists,
                     clean_ds_str,
                     metadata_updates,
                     user_id=clean_user_str,
@@ -1615,7 +1620,26 @@ def create_default_dataset_manager() -> DatasetManager:
         except ImportError:
             settings = None
 
-    if settings and getattr(settings, "storage_engine", "memory") in ("disk", "filesystem"):
+    storage_kind = getattr(settings, "storage_engine", "memory") if settings else "memory"
+    if settings and storage_kind == "supabase":
+        try:
+            from services.storage.supabase_storage import SupabaseStorageEngine
+        except ImportError:
+            from backend.services.storage.supabase_storage import SupabaseStorageEngine
+
+        engine = SupabaseStorageEngine(
+            supabase_url=settings.supabase_url,
+            service_role_key=settings.supabase_service_role_key,
+            bucket=settings.supabase_storage_bucket,
+            timeout=settings.supabase_storage_timeout_seconds,
+            max_cache_items=settings.supabase_storage_cache_items,
+        )
+        logger.info(
+            "Initializing DatasetManager with SupabaseStorageEngine (bucket='%s', cache_items=%d)",
+            settings.supabase_storage_bucket,
+            settings.supabase_storage_cache_items,
+        )
+    elif settings and storage_kind in ("disk", "filesystem"):
         engine = DiskStorageEngine(storage_dir=settings.dataset_storage_dir)
         logger.info("Initializing DatasetManager with DiskStorageEngine at '%s'", settings.dataset_storage_dir)
     else:
@@ -1623,8 +1647,8 @@ def create_default_dataset_manager() -> DatasetManager:
             logger.warning(
                 "PRODUCTION WARNING: DatasetManager running with InMemoryStorageEngine (STORAGE_ENGINE='%s'). "
                 "Dataset state will NOT persist across process restarts or multi-instance deployments. "
-                "Configure STORAGE_ENGINE=disk and DATASET_STORAGE_DIR to a persistent volume for production.",
-                getattr(settings, "storage_engine", "memory")
+                "Configure STORAGE_ENGINE=supabase (or disk with persistent volume) for production.",
+                storage_kind,
             )
         engine = InMemoryStorageEngine()
     return DatasetManager(engine=engine)

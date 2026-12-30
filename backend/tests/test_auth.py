@@ -23,6 +23,7 @@ from typing import AsyncGenerator
 
 import pytest
 import pytest_asyncio
+from fastapi.security import HTTPAuthorizationCredentials
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import (
@@ -31,7 +32,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from app import app
+from app import _release_db_connections, app
 from core.auth import (
     auth_settings,
     compute_otp_hash,
@@ -45,6 +46,7 @@ from core.auth import (
 from db.base import Base
 from db.models.user import Account, OTPChallenge, Session as DBSession, User
 from db.session import get_db_session
+from routes.auth import get_current_user
 from services.auth.google import (
     FakeGoogleTokenVerifier,
     GoogleUserInfo,
@@ -1218,3 +1220,23 @@ async def test_f05_bearer_401_preserves_www_authenticate_header(
 
 
 
+
+
+@pytest.mark.asyncio
+async def test_release_ends_the_transaction_opened_by_authentication(auth_test_db: AsyncSession):
+    """Otherwise every running upload or chat pins one connection of the small production pool."""
+    user = User(email="pool@example.com", password_hash="x", role="user", is_active=True, is_verified=True)
+    auth_test_db.add(user)
+    await auth_test_db.commit()
+    token = create_access_token(user.id, user.email)
+
+    current = await get_current_user(
+        HTTPAuthorizationCredentials(scheme="Bearer", credentials=token), db=auth_test_db
+    )
+
+    assert auth_test_db.in_transaction()
+
+    await _release_db_connections(current, None)
+
+    assert current.id == user.id
+    assert not auth_test_db.in_transaction()

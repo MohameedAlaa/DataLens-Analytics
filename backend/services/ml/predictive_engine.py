@@ -47,6 +47,7 @@ from sklearn.model_selection import (
 )
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from threadpoolctl import ThreadpoolController
 
 try:
     from services.ml.schemas import (
@@ -72,6 +73,9 @@ except ImportError:
     )
 
 logger = logging.getLogger(__name__)
+
+# Created after the scikit-learn imports above so it sees their OpenMP runtime.
+_THREADPOOLS = ThreadpoolController()
 
 
 class PredictiveEngine:
@@ -1190,6 +1194,8 @@ class PredictiveEngine:
     # ---------------------------------------------------------------------------
 
     @classmethod
+    # One row gains nothing from OpenMP threads, and on a busy CPU they wait on each other (p95 over 400 ms).
+    @_THREADPOOLS.wrap(limits=1, user_api="openmp")
     def predict_single(
         cls,
         fitted_pipeline: Pipeline,

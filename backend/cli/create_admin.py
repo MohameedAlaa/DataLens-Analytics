@@ -242,18 +242,24 @@ async def run_cli_bootstrap(
     database_url: Optional[str] = None,
 ) -> BootstrapResult:
     """Connect to the configured database and execute the admin bootstrapper."""
-    target_url = database_url or db_settings.async_url
+    from db.config import DatabaseSettings
+
+    cfg = DatabaseSettings(database_url=database_url) if database_url else db_settings
+    target_url = cfg.engine_url or cfg.async_url
     if not target_url:
         raise RuntimeError(
             "DATABASE_URL is not configured. Set DATABASE_URL in backend/.env or pass --database-url."
         )
 
     is_sqlite = target_url.startswith("sqlite")
+    engine_kwargs = {"echo": False, "future": True}
+    if not is_sqlite:
+        engine_kwargs["poolclass"] = NullPool
+    if cfg.connect_args:
+        engine_kwargs["connect_args"] = dict(cfg.connect_args)
     engine = create_async_engine(
         target_url,
-        echo=False,
-        future=True,
-        **({} if is_sqlite else {"poolclass": NullPool}),
+        **engine_kwargs,
     )
     factory = async_sessionmaker(
         bind=engine,

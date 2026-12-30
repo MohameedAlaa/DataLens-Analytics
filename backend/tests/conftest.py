@@ -9,12 +9,17 @@ Includes:
 """
 
 import io
+import os
 import uuid
 from datetime import datetime, timezone
 from typing import AsyncGenerator
 import pytest
 from httpx import ASGITransport, AsyncClient
 from fastapi.testclient import TestClient
+
+# Explicit test environment before importing app/config so pytest runs without
+# requiring production signing secrets while production code remains fail-closed.
+os.environ.setdefault("APP_ENV", "test")
 
 from app import app, limiter
 from api_helpers import _context_cache
