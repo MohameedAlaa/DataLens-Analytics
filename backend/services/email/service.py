@@ -6,6 +6,7 @@ import logging
 from typing import Optional
 
 from config import settings as app_settings
+from services.email.apps_script_provider import AppsScriptEmailProvider
 from services.email.config import EmailSettings, get_email_settings
 from services.email.fake_provider import FakeEmailProvider
 from services.email.provider import BaseEmailProvider, EmailConfigurationError, EmailDeliveryError
@@ -44,6 +45,8 @@ class EmailService:
                     "Configure valid SMTP settings."
                 )
             self.provider = FakeEmailProvider()
+        elif self.settings.email_provider.lower() == "apps_script":
+            self.provider = AppsScriptEmailProvider(self.settings)
         else:
             self.provider = SMTPEmailProvider(self.settings)
 
@@ -61,8 +64,10 @@ class EmailService:
         """Send 6-digit email verification code."""
         subject = "Verify your DataLens email address"
         text_body, html_body = render_email_verification_template(otp, user_name=user_name)
-        await self.provider.send_email(
+        await self.provider.send_otp(
             to_email=to_email,
+            otp=otp,
+            purpose="email_verification",
             subject=subject,
             text_content=text_body,
             html_content=html_body,
@@ -77,8 +82,10 @@ class EmailService:
         """Send 6-digit password reset code."""
         subject = "Reset your DataLens password"
         text_body, html_body = render_password_reset_template(otp, user_name=user_name)
-        await self.provider.send_email(
+        await self.provider.send_otp(
             to_email=to_email,
+            otp=otp,
+            purpose="password_reset",
             subject=subject,
             text_content=text_body,
             html_content=html_body,

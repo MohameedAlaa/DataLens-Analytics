@@ -40,6 +40,12 @@ class BaseEmailProvider(ABC):
         """
         pass
 
+    async def send_otp(
+        self, to_email: str, otp: str, purpose: str, subject: str, text_content: str, html_content: str
+    ) -> None:
+        """Deliver a one-time code; providers that own their wording override this."""
+        await self.send_email(to_email, subject, text_content, html_content)
+
     @property
     @abstractmethod
     def is_configured(self) -> bool:

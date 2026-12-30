@@ -136,6 +136,8 @@ The email subsystem is isolated under `backend/services/email/` and adheres to t
   - Configurable timeouts (`SMTP_TIMEOUT_SECONDS`, default 15s).
   - Robust exception classification (`EmailDeliveryError`, `EmailConfigurationError`).
   - Delivery failures fail closed: undelivered challenges are invalidated to prevent orphaned cooldown states, and HTTP 503 is returned without leaking credentials.
+- **`AppsScriptEmailProvider`** (`EMAIL_PROVIDER=apps_script`): signed HTTPS delivery for hosts that block SMTP. See [the mailer](deployment/apps-script-otp-mailer/README.md).
+
 - **`FakeEmailProvider`**: In-memory test provider.
   - Stores all outbox messages with timestamps for deterministic test verification.
   - Strictly prohibited in production environments (`APP_ENV=production`), raising `EmailConfigurationError` if initialized.

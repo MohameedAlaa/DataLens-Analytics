@@ -66,7 +66,7 @@ DataLens Analytics runs on a zero-cost, three-service production architecture th
    - `STORAGE_ENGINE=supabase` uses `SupabaseStorageEngine` (`backend/services/storage/supabase_storage.py`) against private bucket `datalens-datasets` with backend-only `SUPABASE_SERVICE_ROLE_KEY`.
    - Objects are partitioned by `user_id/dataset_id`, preserving strict tenant isolation across restarts and redeploys.
 5. **Email / SMTP on Render Free**:
-   - Render Free blocks outbound SMTP ports `25`, `465`, and `587`. Google Sign-In (`GOOGLE_CLIENT_ID` / `VITE_GOOGLE_CLIENT_ID`) provides zero-cost authentication without outbound SMTP; OTP auth protections remain intact in code for environments with SMTP or future HTTPS email API delivery.
+   - Render Free blocks outbound SMTP ports `25`, `465`, and `587`. Google Sign-In (`GOOGLE_CLIENT_ID` / `VITE_GOOGLE_CLIENT_ID`) needs no email. One-time codes use `EMAIL_PROVIDER=apps_script`, an HTTPS call to the [Google Apps Script mailer](apps-script-otp-mailer/README.md) (at most 90 emails per 24 h, $0).
 
 ---
 

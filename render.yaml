@@ -74,20 +74,11 @@ services:
         sync: false  # Google Gemini API key
       - key: GOOGLE_CLIENT_ID
         sync: false  # Google OAuth web client ID (matches VITE_GOOGLE_CLIENT_ID)
-      # Outbound email: Render Free blocks outbound SMTP ports 25, 465, and 587.
-      # Rely on Google Sign-In initially; keep OTP auth protections unchanged in code
-      # until a card-free HTTPS email REST API provider is verified.
+      # Render Free blocks SMTP ports 25, 465 and 587, so one-time codes go over HTTPS.
+      # See docs/deployment/apps-script-otp-mailer/README.md
       - key: EMAIL_PROVIDER
-        sync: false
-      - key: SMTP_HOST
-        sync: false
-      - key: SMTP_PORT
-        sync: false
-      - key: SMTP_STARTTLS
-        sync: false
-      - key: SMTP_USERNAME
-        sync: false
-      - key: SMTP_PASSWORD
-        sync: false
-      - key: SMTP_FROM_EMAIL
-        sync: false
+        value: apps_script
+      - key: DATALENS_MAILER_URL
+        sync: false  # Apps Script web app URL ending in /exec
+      - key: DATALENS_MAILER_TOKEN
+        sync: false  # Same value as the DATALENS_MAILER_TOKEN Script Property

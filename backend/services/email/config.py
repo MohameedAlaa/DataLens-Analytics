@@ -49,7 +49,9 @@ class EmailSettings(BaseModel):
     smtp_use_tls: bool = Field(default=False)  # Implicit TLS (port 465)
     smtp_starttls: bool = Field(default=True)  # STARTTLS (port 587)
     smtp_timeout_seconds: int = Field(default=10)
-    email_provider: str = Field(default="smtp")  # 'smtp' | 'fake'
+    email_provider: str = Field(default="smtp")  # 'smtp' | 'apps_script' | 'fake'
+    mailer_url: Optional[str] = Field(default=None)
+    mailer_token: Optional[str] = Field(default=None, repr=False)
 
     @model_validator(mode="after")
     def validate_tls_configuration(self) -> EmailSettings:
@@ -101,4 +103,6 @@ def get_email_settings() -> EmailSettings:
         smtp_starttls=starttls,
         smtp_timeout_seconds=timeout,
         email_provider=provider,
+        mailer_url=(os.getenv("DATALENS_MAILER_URL") or "").strip() or None,
+        mailer_token=(os.getenv("DATALENS_MAILER_TOKEN") or "").strip() or None,
     )
