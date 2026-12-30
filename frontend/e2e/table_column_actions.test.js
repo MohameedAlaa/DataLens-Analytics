@@ -386,6 +386,7 @@ describe('E2E Browser Test: Table Column Quick Actions & Intelligence (WP 6.3 / 
     const datasetCard = page.locator(`[data-testid="dataset-card-${MOCK_DATASET_ID}"]`);
     await datasetCard.waitFor({ state: 'visible', timeout: 8000 });
     await datasetCard.click();
+    await page.getByRole('navigation', { name: 'Workspace Navigation' }).getByRole('button', { name: 'Data Table' }).click();
 
     // Scroll to Data Table
     const datasetSection = page.locator('#dataset');
@@ -444,6 +445,7 @@ describe('E2E Browser Test: Table Column Quick Actions & Intelligence (WP 6.3 / 
     const datasetCard = page.locator(`[data-testid="dataset-card-${MOCK_DATASET_ID}"]`);
     await datasetCard.waitFor({ state: 'visible', timeout: 8000 });
     await datasetCard.click();
+    await page.getByRole('navigation', { name: 'Workspace Navigation' }).getByRole('button', { name: 'Data Table' }).click();
 
     const datasetSection = page.locator('#dataset');
     await datasetSection.waitFor({ state: 'visible', timeout: 8000 });
@@ -506,6 +508,7 @@ describe('E2E Browser Test: Table Column Quick Actions & Intelligence (WP 6.3 / 
     const datasetCard = page.locator(`[data-testid="dataset-card-${MOCK_DATASET_ID}"]`);
     await datasetCard.waitFor({ state: 'visible', timeout: 8000 });
     await datasetCard.click();
+    await page.getByRole('navigation', { name: 'Workspace Navigation' }).getByRole('button', { name: 'Data Table' }).click();
 
     const datasetSection = page.locator('#dataset');
     await datasetSection.waitFor({ state: 'visible', timeout: 8000 });
@@ -544,6 +547,18 @@ describe('E2E Browser Test: Table Column Quick Actions & Intelligence (WP 6.3 / 
     assert.equal(await rows.count(), 1, 'Table must display exactly 1 outlier record outside Tukey fences');
     assert((await rows.first().innerText()).includes('500'), 'Displayed outlier row must have revenue=500');
 
+    // The sidebar debounce (350 ms) must not wipe the filter, and a sidebar edit must be added to it
+    await page.waitForTimeout(600);
+    assert.equal(await rows.count(), 1, 'Outlier filter must survive the sidebar sync');
+    await page.getByRole('button', { name: 'Filter by department' }).click();
+    const combined = page.waitForRequest((r) => /\/filter/.test(r.url()));
+    await page.locator('aside input[type="checkbox"]').first().check();
+    const sent = (await combined).postDataJSON().filters;
+    assert.ok(sent.revenue?.outside, 'Sidebar edit must keep the outlier filter');
+    assert.equal(sent.department.length, 1);
+    await page.locator('aside input[type="checkbox"]').first().uncheck();
+    await page.waitForTimeout(600);
+
     // Clear outlier filter
     await triggerBtn.click();
     await popover.waitFor({ state: 'visible', timeout: 5000 });
@@ -571,6 +586,7 @@ describe('E2E Browser Test: Table Column Quick Actions & Intelligence (WP 6.3 / 
     const datasetCard = page.locator(`[data-testid="dataset-card-${MOCK_DATASET_ID}"]`);
     await datasetCard.waitFor({ state: 'visible', timeout: 8000 });
     await datasetCard.click();
+    await page.getByRole('navigation', { name: 'Workspace Navigation' }).getByRole('button', { name: 'Data Table' }).click();
 
     const datasetSection = page.locator('#dataset');
     await datasetSection.waitFor({ state: 'visible', timeout: 8000 });
@@ -620,6 +636,7 @@ describe('E2E Browser Test: Table Column Quick Actions & Intelligence (WP 6.3 / 
     const datasetCard = page.locator(`[data-testid="dataset-card-${MOCK_DATASET_ID}"]`);
     await datasetCard.waitFor({ state: 'visible', timeout: 8000 });
     await datasetCard.click();
+    await page.getByRole('navigation', { name: 'Workspace Navigation' }).getByRole('button', { name: 'Data Table' }).click();
 
     const datasetSection = page.locator('#dataset');
     await datasetSection.waitFor({ state: 'visible', timeout: 8000 });
@@ -702,6 +719,7 @@ describe('E2E Browser Test: Table Column Quick Actions & Intelligence (WP 6.3 / 
 
     const renderStartTime = Date.now();
     await datasetCard.click();
+    await page.getByRole('navigation', { name: 'Workspace Navigation' }).getByRole('button', { name: 'Data Table' }).click();
 
     const datasetSection = page.locator('#dataset');
     await datasetSection.waitFor({ state: 'visible', timeout: 10000 });

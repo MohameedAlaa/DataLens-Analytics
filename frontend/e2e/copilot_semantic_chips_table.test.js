@@ -224,6 +224,7 @@ describe('E2E Browser Test: Tokenized Semantic Query Chips & Autocomplete (DL-GA
     const datasetCard = page.locator(`[data-testid="dataset-card-${MOCK_DATASET_ID}"]`);
     await datasetCard.waitFor({ state: 'visible', timeout: 8000 });
     await datasetCard.click();
+    await page.getByRole('navigation', { name: 'Workspace Navigation' }).getByRole('button', { name: 'Data Table' }).click();
 
     const overview = page.locator('#analytics');
     await overview.waitFor({ state: 'visible', timeout: 8000 });

@@ -221,7 +221,8 @@ export default function Filters() {
 
   // Handle explicit reset of filters
   const handleResetFilters = useCallback(async () => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
+    clearTimeout(debounceRef.current);
+    debounceRef.current = null;
     initialised.current = false;
     resetCategorySearches();
     setLocalFilters(getInitialFilters());
@@ -236,10 +237,15 @@ export default function Filters() {
     if (!datasetInfo) return;
     const prev = prevFiltersRef.current || {};
     const curr = filters || {};
+    // Mirroring an external change must not send it back; only a pending sidebar edit still has to go out.
+    const skipDispatch = () => {
+      if (!debounceRef.current) initialised.current = false;
+    };
 
     // 1. If external filters transitioned to empty, reset all localFilters
     if (Object.keys(prev).length > 0 && Object.keys(curr).length === 0) {
       resetCategorySearches();
+      skipDispatch();
       setLocalFilters(getInitialFilters());
       prevFiltersRef.current = curr;
       return;
@@ -264,6 +270,7 @@ export default function Filters() {
     });
 
     if (changedExternally.length > 0) {
+      skipDispatch();
       setLocalFilters((prevLocal) => {
         const nextLocal = { ...prevLocal };
         changedExternally.forEach((col) => {
@@ -287,8 +294,9 @@ export default function Filters() {
             // Column was updated externally (e.g. category array reduced)
             if (isCat && Array.isArray(curr[col])) {
               nextLocal[col] = [...curr[col]];
-            } else if (isNum && curr[col]?.range) {
-              nextLocal[col] = { range: [String(curr[col].range[0] ?? ''), String(curr[col].range[1] ?? '')] };
+            } else if (isNum) {
+              const range = curr[col]?.range || getNumericBounds(col) || [];
+              nextLocal[col] = { range: [String(range[0] ?? ''), String(range[1] ?? '')] };
             } else if (isDate && curr[col]?.range) {
               nextLocal[col] = { range: [curr[col].range[0] ?? '', curr[col].range[1] ?? ''] };
             }
@@ -315,6 +323,9 @@ export default function Filters() {
           const hiN = hi !== '' ? Number(hi) : bounds?.[1];
           if (bounds && (loN !== bounds[0] || hiN !== bounds[1])) {
             payload[col] = { range: [loN, hiN] };
+          } else if (filters?.[col] && !filters[col].range) {
+            // Chart and outlier filters use operators the sidebar cannot show; keep them.
+            payload[col] = filters[col];
           }
         } else if (datasetInfo?.date_columns?.includes(col) && (lo || hi)) {
           payload[col] = { range: [lo, hi] };
@@ -322,7 +333,7 @@ export default function Filters() {
       }
     });
     return payload;
-  }, [datasetInfo, localFilters, getNumericBounds]);
+  }, [datasetInfo, localFilters, filters, getNumericBounds]);
 
   // ── Debounced apply ───────────────────────────────────────────────────────
   useEffect(() => {
@@ -330,8 +341,8 @@ export default function Filters() {
       initialised.current = true;
       return;
     }
-    if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
+      debounceRef.current = null;
       isSelfDispatchRef.current = true;
       applyFilters(buildPayload());
     }, 350);

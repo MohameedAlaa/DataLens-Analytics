@@ -36,7 +36,17 @@ if (!fs.existsSync(DIST_DIR) || !fs.existsSync(path.join(DIST_DIR, 'index.html')
 
 function runTests() {
   console.log('[E2E Runner] Executing Playwright E2E suite under node:test runner...');
-  const testProc = spawn(process.execPath, ['--test', 'e2e/e2e.test.js'], {
+  const testProc = spawn(process.execPath, [
+    '--test',
+    '--test-concurrency=2',
+    'e2e/e2e.test.js',
+    'e2e/stale_chunk_recovery.test.js',
+    'e2e/chart_drilldown.test.js',
+    'e2e/table_column_actions.test.js',
+    'e2e/copilot_calculation_drawer.test.js',
+    'e2e/copilot_semantic_chips_table.test.js',
+    'e2e/active_filter_status_bar.test.js',
+  ], {
     cwd: FRONTEND_DIR,
     stdio: 'inherit',
     env: {

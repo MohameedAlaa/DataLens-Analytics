@@ -268,6 +268,7 @@ describe('E2E Browser Test: Interactive Chart Click Drill-Down & Cross-Filtering
     const datasetCard1 = page.locator(`[data-testid="dataset-card-${MOCK_DATASET_ID_1}"]`);
     await datasetCard1.waitFor({ state: 'visible', timeout: 5000 });
     await datasetCard1.click();
+    await page.getByRole('navigation', { name: 'Workspace Navigation' }).getByRole('button', { name: 'Visualizations' }).click();
 
     // Wait for visualizations section
     const visualizations = page.locator('#visualizations');
@@ -275,7 +276,7 @@ describe('E2E Browser Test: Interactive Chart Click Drill-Down & Cross-Filtering
     await visualizations.scrollIntoViewIfNeeded();
 
     // Locate categorical bar mark
-    const catCard = page.locator('#visualizations .shadow-card').filter({ hasText: /^Distribution/ });
+    const catCard = page.locator('#visualizations .bg-surface-card').filter({ hasText: /^Distribution/ });
     const barMark = catCard.locator('.recharts-bar-rectangle, .recharts-rectangle').first();
     await barMark.waitFor({ state: 'visible', timeout: 8000 });
     await barMark.click({ force: true });
@@ -368,13 +369,14 @@ describe('E2E Browser Test: Interactive Chart Click Drill-Down & Cross-Filtering
     const datasetCard1 = page.locator(`[data-testid="dataset-card-${MOCK_DATASET_ID_1}"]`);
     await datasetCard1.waitFor({ state: 'visible', timeout: 5000 });
     await datasetCard1.click();
+    await page.getByRole('navigation', { name: 'Workspace Navigation' }).getByRole('button', { name: 'Visualizations' }).click();
 
     const visualizations = page.locator('#visualizations');
     await visualizations.waitFor({ state: 'visible', timeout: 5000 });
     await visualizations.scrollIntoViewIfNeeded();
 
     // Locate Histogram card
-    const histCard = page.locator('#visualizations .shadow-card').filter({ hasText: /^Histogram/ });
+    const histCard = page.locator('#visualizations .bg-surface-card').filter({ hasText: /^Histogram/ });
     await histCard.waitFor({ state: 'visible', timeout: 5000 });
 
     // Click the first histogram bar (intermediate bin containing rows 101 and 102, budget_amount=100000)
@@ -399,6 +401,7 @@ describe('E2E Browser Test: Interactive Chart Click Drill-Down & Cross-Filtering
     await filterIndicator.waitFor({ state: 'visible', timeout: 5000 });
 
     // Verify Data Table visible rows match bin frequency (2 rows)
+    await page.getByRole('navigation', { name: 'Workspace Navigation' }).getByRole('button', { name: 'Data Table' }).click();
     const tableRows = page.locator('tbody tr');
     await page.waitForTimeout(300);
     const rowCount = await tableRows.count();
@@ -414,6 +417,7 @@ describe('E2E Browser Test: Interactive Chart Click Drill-Down & Cross-Filtering
     assert.equal(await tableRows.count(), 4, 'Table must restore all 4 rows upon clearing');
 
     // Test Isolation on Histogram Bin
+    await page.getByRole('navigation', { name: 'Workspace Navigation' }).getByRole('button', { name: 'Visualizations' }).click();
     await visualizations.scrollIntoViewIfNeeded();
     await firstBin.click({ force: true });
     await popover.waitFor({ state: 'visible', timeout: 5000 });
@@ -447,13 +451,14 @@ describe('E2E Browser Test: Interactive Chart Click Drill-Down & Cross-Filtering
     const datasetCard1 = page.locator(`[data-testid="dataset-card-${MOCK_DATASET_ID_1}"]`);
     await datasetCard1.waitFor({ state: 'visible', timeout: 5000 });
     await datasetCard1.click();
+    await page.getByRole('navigation', { name: 'Workspace Navigation' }).getByRole('button', { name: 'Visualizations' }).click();
 
     const visualizations = page.locator('#visualizations');
     await visualizations.waitFor({ state: 'visible', timeout: 5000 });
     await visualizations.scrollIntoViewIfNeeded();
 
     // Locate Scatter chart card
-    const scatterCard = page.locator('#visualizations .shadow-card').filter({ hasText: /^Scatter/ });
+    const scatterCard = page.locator('#visualizations .bg-surface-card').filter({ hasText: /^Scatter/ });
     await scatterCard.waitFor({ state: 'visible', timeout: 5000 });
 
     // The first point corresponds to (100000, 1000) where rows 101 and 102 share coordinates
@@ -477,6 +482,7 @@ describe('E2E Browser Test: Interactive Chart Click Drill-Down & Cross-Filtering
     await filterIndicator.waitFor({ state: 'visible', timeout: 5000 });
 
     // Assert table rows correspond to the selected point (2 matching rows)
+    await page.getByRole('navigation', { name: 'Workspace Navigation' }).getByRole('button', { name: 'Data Table' }).click();
     const tableRows = page.locator('tbody tr');
     await page.waitForTimeout(300);
     assert.equal(await tableRows.count(), 2, 'Table rows must match the 2 records sharing coordinates');
@@ -487,6 +493,7 @@ describe('E2E Browser Test: Interactive Chart Click Drill-Down & Cross-Filtering
     await filterIndicator.waitFor({ state: 'hidden', timeout: 2000 });
 
     // Test Isolation selects precisely the same 2 records
+    await page.getByRole('navigation', { name: 'Workspace Navigation' }).getByRole('button', { name: 'Visualizations' }).click();
     await visualizations.scrollIntoViewIfNeeded();
     await scatterPoint.click({ force: true });
     await popover.waitFor({ state: 'visible', timeout: 5000 });
@@ -520,12 +527,13 @@ describe('E2E Browser Test: Interactive Chart Click Drill-Down & Cross-Filtering
     const datasetCard1 = page.locator(`[data-testid="dataset-card-${MOCK_DATASET_ID_1}"]`);
     await datasetCard1.waitFor({ state: 'visible', timeout: 5000 });
     await datasetCard1.click();
+    await page.getByRole('navigation', { name: 'Workspace Navigation' }).getByRole('button', { name: 'Visualizations' }).click();
 
     const visualizations = page.locator('#visualizations');
     await visualizations.waitFor({ state: 'visible', timeout: 5000 });
     await visualizations.scrollIntoViewIfNeeded();
 
-    const catCard = page.locator('#visualizations .shadow-card').filter({ hasText: /^Distribution/ });
+    const catCard = page.locator('#visualizations .bg-surface-card').filter({ hasText: /^Distribution/ });
     const barMark = catCard.locator('.recharts-bar-rectangle, .recharts-rectangle').first();
     await barMark.waitFor({ state: 'visible', timeout: 8000 });
     await barMark.click({ force: true });

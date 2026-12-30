@@ -216,7 +216,7 @@ function NumericTrendChart({ rows, numericColumns }) {
       <div className="h-56 w-full">
         {data.length ? (
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data} margin={{ top: 4, right: 8, left: -22, bottom: 0 }}>
+            <AreaChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="trendGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor={CHART_SERIES_COLORS.teal} stopOpacity={0.45} />
@@ -258,7 +258,7 @@ function HistogramChart({ rows, numericColumns, onMarkClick, isolatedSlice, char
       <div className="h-56 w-full">
         {bins.length ? (
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={bins} margin={{ top: 4, right: 8, left: -22, bottom: 0 }}>
+            <BarChart data={bins} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid stroke="#27272a" strokeDasharray="3 3" />
               <XAxis dataKey="bin" stroke="#71717a" fontSize={8} tickLine={false} interval="preserveStartEnd" />
               <YAxis stroke="#71717a" fontSize={9} tickLine={false} />
@@ -360,7 +360,7 @@ function ScatterPlotChart({ rows, numericColumns, onMarkClick, isolatedSlice, ch
       <div className="h-56 w-full">
         {data.length ? (
           <ResponsiveContainer width="100%" height="100%">
-            <ScatterChart margin={{ top: 4, right: 8, left: -22, bottom: 0 }}>
+            <ScatterChart margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid stroke="#27272a" strokeDasharray="3 3" />
               <XAxis dataKey="x" type="number" name={activeX} stroke="#71717a" fontSize={9} tickLine={false} />
               <YAxis dataKey="y" type="number" name={activeY} stroke="#71717a" fontSize={9} tickLine={false} />
@@ -622,7 +622,7 @@ function BoxPlotChart({ rows, numericColumns }) {
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart
               data={data}
-              margin={{ top: 8, right: 8, left: -22, bottom: 20 }}
+              margin={{ top: 8, right: 8, left: 0, bottom: 20 }}
             >
               <CartesianGrid stroke="#1e293b" strokeDasharray="3 3" />
               <XAxis dataKey="col" stroke="#64748b" fontSize={8} tickLine={false} interval={0} angle={-30} textAnchor="end" />
