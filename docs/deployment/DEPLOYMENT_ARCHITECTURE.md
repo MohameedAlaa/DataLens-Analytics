@@ -89,7 +89,7 @@ Sanitized templates live in:
 | `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` | `3` / `2` | Bounded asyncpg pool sized for Supabase Session Pooler limits. |
 | `AI_MODEL` | `gemini-3.5-flash-lite` | Default Gemini synthesis model (`gemini-embedding-001` used for 768-dim embeddings). |
 | `MAX_UPLOAD_MB` | `10` | Memory-safe upload cap for Render Free 512 MB instances. |
-| `FRONTEND_ORIGIN` / `CORS_ORIGINS` | `https://data-lens-analytics.vercel.app` | Strict allowed frontend origin (wildcards rejected in production). |
+| `FRONTEND_ORIGIN` / `CORS_ORIGINS` | `https://dataalens-analytics.vercel.app` | Strict allowed frontend origin (wildcards rejected in production). |
 | `CORS_ALLOW_CREDENTIALS` | `true` | Allows credentialed auth requests. |
 | `COOKIE_SECURE` / `COOKIE_SAMESITE` | `true` / `lax` | First-party secure refresh cookie over Vercel `/api/*` rewrite. |
 | `DATABASE_URL` | Render Secret (`sync: false`) | Supabase Shared Session Pooler URI (port `5432`, SSL enforced). |

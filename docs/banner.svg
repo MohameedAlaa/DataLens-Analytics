@@ -382,7 +382,7 @@
     <!-- ══ BOTTOM TELEMETRY FOOTER ══ -->
     <g class="mono" font-size="10" letter-spacing="1.1" fill="#9494a3">
       <text x="48" y="326">FASTAPI · REACT 18 · CHROMADB · POSTGRESQL + ALEMBIC</text>
-      <text x="1226" y="326" text-anchor="end" fill="#d4f237">data-lens-analytics.vercel.app</text>
+      <text x="1226" y="326" text-anchor="end" fill="#d4f237">dataalens-analytics.vercel.app</text>
     </g>
   </g>
 

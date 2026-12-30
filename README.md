@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://data-lens-analytics.vercel.app"><img src="https://img.shields.io/badge/Frontend-Vercel-d4f237?style=flat-square&logo=vercel&logoColor=111215" alt="Vercel Frontend" /></a>
+  <a href="https://dataalens-analytics.vercel.app"><img src="https://img.shields.io/badge/Frontend-Vercel-d4f237?style=flat-square&logo=vercel&logoColor=111215" alt="Vercel Frontend" /></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.11" /></a>
   <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-0.100%2B-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" /></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-18.2-61DAFB?style=flat-square&logo=react&logoColor=111215" alt="React 18" /></a>
@@ -21,7 +21,7 @@
 
 | Surface | URL / Base Path | Notes |
 | :--- | :--- | :--- |
-| **Frontend App (Vercel)** | [`https://data-lens-analytics.vercel.app`](https://data-lens-analytics.vercel.app) | React 18 + Vite SPA deployed on Vercel Free (root directory `frontend/`) |
+| **Frontend App (Vercel)** | [`https://dataalens-analytics.vercel.app`](https://dataalens-analytics.vercel.app) | React 18 + Vite SPA deployed on Vercel Free (root directory `frontend/`) |
 | **Backend API (Render)** | `https://datalens-analytics-8p00.onrender.com` | FastAPI + Uvicorn service on Render Free (`render.yaml`), proxied via `/api/*` in [`frontend/vercel.json`](./frontend/vercel.json) |
 | **Persistence (Supabase)** | Supabase Free PostgreSQL + `pgvector` + Storage | Shared Session Pooler (port `5432`, SSL enforced), `rag_chunks` `vector(768)`, private `datalens-datasets` bucket |
 | **Local Dev Frontend** | `http://localhost:5173` | Vite dev server proxying `/api/*` to local FastAPI (`http://127.0.0.1:8000`) |

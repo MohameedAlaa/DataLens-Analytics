@@ -63,7 +63,7 @@ Execute against live production URLs before declaring deployment live:
 
 - [ ] **Backend Liveness & Readiness**: `GET /health` returns HTTP `200`; `GET /ready` returns HTTP `200` with `"database": "connected"`.
 - [ ] **Production Docs Disabled**: `GET /docs` and `GET /redoc` return HTTP `404` (`APP_ENV=production`).
-- [ ] **Frontend Load & Proxy**: `https://data-lens-analytics.vercel.app` loads cleanly with 0 console errors; `/api/health` proxies to Render with HTTP `200`.
+- [ ] **Frontend Load & Proxy**: `https://dataalens-analytics.vercel.app` loads cleanly with 0 console errors; `/api/health` proxies to Render with HTTP `200`.
 - [ ] **Authentication Flow**: Sign-in / Google Sign-In issues access token + `HttpOnly; Secure; SameSite=Lax` refresh cookie; `/api/auth/refresh` rotates cleanly.
 - [ ] **Dataset Upload & Supabase Persistence**: Upload a sample dataset (e.g., `test_fixtures/alex_sales_primary.csv`), verify HTTP `200`, confirm object stored in private `datalens-datasets` bucket and survives backend restart.
 - [ ] **Dashboard, Filtering & Profiling**: Verify summary KPIs, charts, paginated filters, and background hygiene profile job completion.
