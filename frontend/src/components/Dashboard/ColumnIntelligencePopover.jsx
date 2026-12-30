@@ -224,25 +224,25 @@ export default function ColumnIntelligencePopover({
           <div className="flex items-center gap-1.5 mb-1">
             {/* Type Indicator */}
             {isNumeric && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+              <span className="inline-flex items-center gap-1 text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
                 <Hash className="w-2.5 h-2.5" />
                 Numeric
               </span>
             )}
             {isCategorical && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400 border border-sky-500/25">
+              <span className="inline-flex items-center gap-1 text-[11px] font-mono px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400 border border-sky-500/25">
                 <Type className="w-2.5 h-2.5" />
                 Text
               </span>
             )}
             {isDate && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/25">
+              <span className="inline-flex items-center gap-1 text-[11px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/25">
                 <Calendar className="w-2.5 h-2.5" />
                 Date
               </span>
             )}
             {inferredType === 'boolean' && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-400 border border-purple-500/25">
+              <span className="inline-flex items-center gap-1 text-[11px] font-mono px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-400 border border-purple-500/25">
                 <ToggleLeft className="w-2.5 h-2.5" />
                 Boolean
               </span>
@@ -288,7 +288,7 @@ export default function ColumnIntelligencePopover({
           {/* Progress bar */}
           <div className="mt-1.5 w-full h-1 bg-surface-card rounded-full overflow-hidden">
             <div
-              className={`h-full ${missingBarColor} transition-all duration-300`}
+              className={`h-full ${missingBarColor} transition duration-300`}
               style={{ width: `${Math.min(100, Math.max(0, missingPct))}%` }}
             />
           </div>
@@ -317,7 +317,7 @@ export default function ColumnIntelligencePopover({
           type="button"
           data-testid="tab-distribution"
           onClick={() => setActiveTab('distribution')}
-          className={`flex-1 flex items-center justify-center gap-1.5 py-1 text-[11px] font-medium rounded-md transition-all ${
+          className={`flex-1 flex items-center justify-center gap-1.5 py-1 text-[11px] font-medium rounded-md transition ${
             activeTab === 'distribution'
               ? 'bg-surface-card text-brand-400 font-semibold shadow-sm'
               : 'text-content-secondary hover:text-content-primary'
@@ -331,7 +331,7 @@ export default function ColumnIntelligencePopover({
           type="button"
           data-testid="tab-filter"
           onClick={() => setActiveTab('filter')}
-          className={`flex-1 flex items-center justify-center gap-1.5 py-1 text-[11px] font-medium rounded-md transition-all ${
+          className={`flex-1 flex items-center justify-center gap-1.5 py-1 text-[11px] font-medium rounded-md transition ${
             activeTab === 'filter'
               ? 'bg-surface-card text-brand-400 font-semibold shadow-sm'
               : 'text-content-secondary hover:text-content-primary'
@@ -345,7 +345,7 @@ export default function ColumnIntelligencePopover({
           type="button"
           data-testid="tab-outliers"
           onClick={() => setActiveTab('outliers')}
-          className={`flex-1 flex items-center justify-center gap-1.5 py-1 text-[11px] font-medium rounded-md transition-all ${
+          className={`flex-1 flex items-center justify-center gap-1.5 py-1 text-[11px] font-medium rounded-md transition ${
             activeTab === 'outliers'
               ? 'bg-surface-card text-brand-400 font-semibold shadow-sm'
               : 'text-content-secondary hover:text-content-primary'
@@ -388,7 +388,7 @@ export default function ColumnIntelligencePopover({
                             >
                               <div
                                 style={{ height: `${heightPct}%` }}
-                                className="w-full rounded-t bg-brand-400/80 group-hover/bin:bg-brand-400 group-hover/bin:brightness-110 transition-all"
+                                className="w-full rounded-t bg-brand-400/80 group-hover/bin:bg-brand-400 group-hover/bin:brightness-110 transition"
                                 title={`Range: ${bin.bin_start} - ${bin.bin_end} (${bin.count} rows)`}
                               />
                             </div>
@@ -399,7 +399,7 @@ export default function ColumnIntelligencePopover({
                     {/* Range Labels */}
                     <div className="flex items-center justify-between text-[9px] font-mono text-content-muted mt-1 px-1">
                       <span>{Number(columnProfile.distribution.min ?? 0).toFixed(1)}</span>
-                      <span className="text-[8px] uppercase tracking-wider text-content-muted/70">8-Bin Histogram</span>
+                      <span className="text-[11px] text-content-muted/70">8-Bin Histogram</span>
                       <span>{Number(columnProfile.distribution.max ?? 0).toFixed(1)}</span>
                     </div>
                   </div>
@@ -414,7 +414,7 @@ export default function ColumnIntelligencePopover({
             {/* Categorical Distribution: Top 5 Categories */}
             {isCategorical && (
               <div className="space-y-1.5">
-                <p className="text-[10px] uppercase font-mono tracking-wider text-content-muted mb-1">
+                <p className="text-[11px] text-content-muted mb-1">
                   Top Categories (Frequency)
                 </p>
                 {topCats.length > 0 ? (
@@ -447,7 +447,7 @@ export default function ColumnIntelligencePopover({
             {/* Datetime Distribution */}
             {isDate && (
               <div className="space-y-1 text-[11px] text-content-secondary">
-                <p className="text-[10px] uppercase font-mono tracking-wider text-content-muted mb-1">
+                <p className="text-[11px] text-content-muted mb-1">
                   Temporal Range
                 </p>
                 {topCats.length > 0 ? (
@@ -467,7 +467,7 @@ export default function ColumnIntelligencePopover({
 
             {inferredType === 'boolean' && (
               <div className="space-y-1.5">
-                <p className="text-[10px] uppercase font-mono tracking-wider text-content-muted mb-1">
+                <p className="text-[11px] text-content-muted mb-1">
                   Boolean Proportions
                 </p>
                 {topCats.map((b, bi) => (

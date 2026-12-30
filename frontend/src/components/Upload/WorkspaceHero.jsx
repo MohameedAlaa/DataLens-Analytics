@@ -7,13 +7,7 @@ import DataLensLogo from '../Brand/DataLensLogo';
 import ErrorRecoveryCard from '../Common/ErrorRecoveryCard';
 
 import {
-
-  Upload as UploadIcon, FileSpreadsheet, Sparkles,
-
-  BarChart3, ShieldCheck, Zap, AlertCircle, RefreshCw,
-
-  ArrowRight, FileText, CheckCircle2
-
+  Upload as UploadIcon, FileSpreadsheet, ShieldCheck, RefreshCw, ArrowRight, FileText
 } from 'lucide-react';
 
 
@@ -152,25 +146,9 @@ West,Enterprise,6100,25,Q2`,
 
       <div className="text-center space-y-3.5">
 
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-300 text-xs font-medium">
+        <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight text-content-primary">
 
-          <Sparkles className="w-3.5 h-3.5 text-brand-400" />
-
-          <span>Intelligent Multi-Dimensional Analytics</span>
-
-        </div>
-
-
-
-        <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-content-primary">
-
-          Turn Raw Datasets into{' '}
-
-          <span className="text-brand-400">
-
-            Actionable Intelligence
-
-          </span>
+          Upload a dataset to see <span className="text-brand-400">its statistics</span>
 
         </h1>
 
@@ -178,9 +156,7 @@ West,Enterprise,6100,25,Q2`,
 
         <p className="text-sm sm:text-base text-content-secondary max-w-2xl mx-auto leading-relaxed">
 
-          Upload any CSV or Excel file to unlock automated health checks, distribution curves,
-
-          correlation matrices, and conversational queries powered by Google Gemini.
+          DataLens checks the quality of your CSV or Excel file, charts its distributions and correlations, and lets you ask it questions through Google Gemini.
 
         </p>
 
@@ -260,7 +236,7 @@ West,Enterprise,6100,25,Q2`,
 
           <div className={`
 
-            w-16 h-16 rounded-2xl flex items-center justify-center transition-all duration-200
+            w-16 h-16 rounded-2xl flex items-center justify-center transition duration-200
 
             ${loading
 
@@ -288,7 +264,7 @@ West,Enterprise,6100,25,Q2`,
 
           <div className="space-y-1.5">
 
-            <h2 className="text-base sm:text-lg font-bold text-content-primary">
+            <h2 className="text-base sm:text-lg font-semibold text-content-primary">
 
               {loading ? 'Processing & Vectorizing Dataset…' : 'Drop your dataset file here, or click to browse'}
 
@@ -324,7 +300,7 @@ West,Enterprise,6100,25,Q2`,
 
             <span className="px-2.5 py-1 rounded-lg bg-surface-elevated/70 border border-surface-border body-xs text-content-secondary flex items-center gap-1.5">
 
-              <ShieldCheck className="w-3.5 h-3.5 text-terracotta-400" /> Isolated & Secure
+              <ShieldCheck className="w-3.5 h-3.5 text-terracotta-400" /> Private to you
 
             </span>
 
@@ -348,7 +324,7 @@ West,Enterprise,6100,25,Q2`,
 
                 <RefreshCw className="w-4 h-4 animate-spin" />
 
-                <span>Ingesting Data…</span>
+                <span>Reading your file…</span>
 
               </>
 
@@ -358,7 +334,7 @@ West,Enterprise,6100,25,Q2`,
 
                 <UploadIcon className="w-4 h-4" />
 
-                <span>Select File from Computer</span>
+                <span>Choose a file</span>
 
               </>
 
@@ -410,9 +386,7 @@ West,Enterprise,6100,25,Q2`,
 
         <div className="flex items-center justify-between">
 
-          <p className="label-caps">Or explore with curated sample datasets</p>
-
-          <span className="text-[11px] text-content-muted">Instant 1-Click Load</span>
+          <p className="label-caps">Or try a sample dataset</p>
 
         </div>
 
@@ -440,7 +414,7 @@ West,Enterprise,6100,25,Q2`,
 
               className="p-4 rounded-2xl border border-surface-border bg-surface-card/70 hover:bg-surface-elevated/80
 
-                         hover:border-brand-500/30 text-left transition-all duration-150 active:scale-[0.98] group flex items-center justify-between
+                         hover:border-brand-500/30 text-left transition duration-150 active:scale-[0.98] group flex items-center justify-between
 
                          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
 
@@ -452,7 +426,7 @@ West,Enterprise,6100,25,Q2`,
 
                   <FileText className="w-4 h-4 text-brand-400 shrink-0" />
 
-                  <span className="text-xs font-bold text-content-primary group-hover:text-brand-300 transition-colors">
+                  <span className="text-xs font-semibold text-content-primary group-hover:text-brand-300 transition-colors">
 
                     {sample.name}
 
@@ -486,17 +460,11 @@ West,Enterprise,6100,25,Q2`,
 
         <div className="p-4 rounded-2xl bg-surface-card/60 border border-surface-border space-y-2">
 
-          <div className="w-8 h-8 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center text-brand-400">
+          <h3 className="text-sm font-medium text-content-primary">Exact statistics</h3>
 
-            <BarChart3 className="w-4 h-4" />
+          <p className="text-xs text-content-secondary leading-relaxed">
 
-          </div>
-
-          <h3 className="text-xs font-bold text-content-primary">Deterministic Math</h3>
-
-          <p className="text-[11px] text-content-secondary leading-relaxed">
-
-            Exact mathematical aggregates, variance calculations, and outlier bounds computed with zero hallucination.
+            Averages, variance and outlier bounds are calculated from your rows, never written by the model.
 
           </p>
 
@@ -506,17 +474,11 @@ West,Enterprise,6100,25,Q2`,
 
         <div className="p-4 rounded-2xl bg-surface-card/60 border border-surface-border space-y-2">
 
-          <div className="w-8 h-8 rounded-xl bg-terracotta-500/10 border border-terracotta-500/20 flex items-center justify-center text-terracotta-400">
+          <h3 className="text-sm font-medium text-content-primary">Answers that cite rows</h3>
 
-            <Zap className="w-4 h-4" />
+          <p className="text-xs text-content-secondary leading-relaxed">
 
-          </div>
-
-          <h3 className="text-xs font-bold text-content-primary">Vector Search RAG</h3>
-
-          <p className="text-[11px] text-content-secondary leading-relaxed">
-
-            Semantic row indexing with Google Gemini embeddings and verifiable row-level citations for every insight.
+            Rows are indexed with Google Gemini embeddings, so an answer can point to the rows it came from.
 
           </p>
 
@@ -526,17 +488,11 @@ West,Enterprise,6100,25,Q2`,
 
         <div className="p-4 rounded-2xl bg-surface-card/60 border border-surface-border space-y-2">
 
-          <div className="w-8 h-8 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center text-brand-400">
+          <h3 className="text-sm font-medium text-content-primary">Private by account</h3>
 
-            <ShieldCheck className="w-4 h-4" />
+          <p className="text-xs text-content-secondary leading-relaxed">
 
-          </div>
-
-          <h3 className="text-xs font-bold text-content-primary">Dataset Isolation</h3>
-
-          <p className="text-[11px] text-content-secondary leading-relaxed">
-
-            Strict session encapsulation guarantees zero cross-dataset leakage between uploads or model turns.
+            Your uploads and chats stay separate from other datasets and accounts.
 
           </p>
 

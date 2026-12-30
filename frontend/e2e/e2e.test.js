@@ -145,7 +145,7 @@ describe('TEST-01: End-to-End Browser Verification Suite', { timeout: 60000 }, (
       const heroHeading = page.locator('h1').first();
       await heroHeading.waitFor({ state: 'visible', timeout: 5000 });
       const headingText = await heroHeading.textContent();
-      assert.match(headingText, /Actionable Intelligence/, 'Hero heading must render value proposition');
+      assert.match(headingText, /Upload a dataset to see its statistics/, 'Hero heading must render value proposition');
 
       // Verify Upload Dropzone interactive button
       const dropzone = page.locator('div[role="button"][aria-label="Upload dataset dropzone"]').first();

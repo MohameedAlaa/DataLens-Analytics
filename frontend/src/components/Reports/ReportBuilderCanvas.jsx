@@ -310,7 +310,7 @@ export default function ReportBuilderCanvas({ report, onBack }) {
         <div
           role="status"
           aria-live="polite"
-          className={`no-print p-3 rounded-xl border text-xs flex items-center justify-between transition-all duration-200 ${
+          className={`no-print p-3 rounded-xl border text-xs flex items-center justify-between transition duration-200 ${
             exportNotice.type === 'success'
               ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
               : exportNotice.type === 'warning'
@@ -363,7 +363,7 @@ export default function ReportBuilderCanvas({ report, onBack }) {
               <div className="p-2 rounded-lg bg-red-500/10 text-red-400 text-xs">{metaError}</div>
             )}
             <div>
-              <label className="block text-[10px] font-mono uppercase text-content-muted mb-1">
+              <label className="block text-[11px] text-content-muted mb-1">
                 Report Title *
               </label>
               <input
@@ -375,7 +375,7 @@ export default function ReportBuilderCanvas({ report, onBack }) {
               />
             </div>
             <div>
-              <label className="block text-[10px] font-mono uppercase text-content-muted mb-1">
+              <label className="block text-[11px] text-content-muted mb-1">
                 Executive Summary / Description
               </label>
               <textarea
@@ -404,7 +404,7 @@ export default function ReportBuilderCanvas({ report, onBack }) {
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-lg sm:text-xl font-bold tracking-tight text-content-primary">
+                  <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-content-primary">
                     {report.title}
                   </h1>
                   <button
@@ -516,7 +516,7 @@ export default function ReportBuilderCanvas({ report, onBack }) {
             <div className="flex items-center justify-between border-b border-surface-border/60 pb-3">
               <div className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-brand-400" />
-                <h3 className="text-sm font-bold text-content-primary">Add Narrative Section</h3>
+                <h3 className="text-sm font-semibold text-content-primary">Add Narrative Section</h3>
               </div>
               <button
                 type="button"
@@ -533,7 +533,7 @@ export default function ReportBuilderCanvas({ report, onBack }) {
 
             <form onSubmit={handleAddText} className="space-y-3">
               <div>
-                <label className="block text-[10px] font-mono uppercase text-content-muted mb-1">
+                <label className="block text-[11px] text-content-muted mb-1">
                   Section Title
                 </label>
                 <input
@@ -546,7 +546,7 @@ export default function ReportBuilderCanvas({ report, onBack }) {
               </div>
 
               <div>
-                <label className="block text-[10px] font-mono uppercase text-content-muted mb-1">
+                <label className="block text-[11px] text-content-muted mb-1">
                   Narrative Content (Markdown supported) *
                 </label>
                 <textarea

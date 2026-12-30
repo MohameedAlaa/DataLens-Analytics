@@ -68,9 +68,8 @@ export default function Signup() {
 
   return (
     <AuthLayout
-      title="Create Workspace Account"
-      subtitle="Start exploring datasets with deterministic statistics and AI citations."
-      badgeText="ONBOARDING"
+      title="Create your account"
+      subtitle="Upload a dataset and ask it questions"
     >
       {/* Error Alert */}
       {errorMsg && (
@@ -105,7 +104,7 @@ export default function Signup() {
               className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-surface-elevated/70 border border-surface-border
                          text-sm text-content-primary placeholder-content-muted/60
                          focus:border-brand-400 focus:ring-1 focus:ring-brand-400/40 focus:outline-none
-                         hover:border-surface-borderStrong transition-all"
+                         hover:border-surface-borderStrong transition"
             />
           </div>
         </div>
@@ -131,7 +130,7 @@ export default function Signup() {
               className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-surface-elevated/70 border border-surface-border
                          text-sm text-content-primary placeholder-content-muted/60
                          focus:border-brand-400 focus:ring-1 focus:ring-brand-400/40 focus:outline-none
-                         hover:border-surface-borderStrong transition-all"
+                         hover:border-surface-borderStrong transition"
             />
           </div>
         </div>
@@ -157,7 +156,7 @@ export default function Signup() {
               className="w-full h-11 pl-10 pr-10 rounded-xl bg-surface-elevated/70 border border-surface-border
                          text-sm text-content-primary placeholder-content-muted/60
                          focus:border-brand-400 focus:ring-1 focus:ring-brand-400/40 focus:outline-none
-                         hover:border-surface-borderStrong transition-all font-mono"
+                         hover:border-surface-borderStrong transition font-mono"
             />
             <button
               type="button"
@@ -191,7 +190,7 @@ export default function Signup() {
               className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-surface-elevated/70 border border-surface-border
                          text-sm text-content-primary placeholder-content-muted/60
                          focus:border-brand-400 focus:ring-1 focus:ring-brand-400/40 focus:outline-none
-                         hover:border-surface-borderStrong transition-all font-mono"
+                         hover:border-surface-borderStrong transition font-mono"
             />
           </div>
         </div>
@@ -199,7 +198,7 @@ export default function Signup() {
         {/* Interactive Validation Telemetry Meter */}
         {password.length > 0 && (
           <div className="p-3 rounded-xl bg-surface-elevated/60 border border-surface-border space-y-1.5 text-[11px] font-mono">
-            <div className="label-caps !text-content-muted mb-1">PASSWORD SECURITY PROFILE</div>
+            <div className="label-caps !text-content-muted mb-1">Password requirements</div>
             <div className="flex items-center gap-2">
               <span
                 className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${
@@ -245,11 +244,11 @@ export default function Signup() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full h-11 rounded-xl text-xs font-bold uppercase tracking-wider text-[#111215]
+          className="w-full h-11 rounded-xl text-sm font-semibold text-[#111215]
                      bg-brand-400 hover:bg-brand-500 active:scale-[0.98]
-                     border border-brand-300/40 shadow-sm shadow-brand-400/20
+                     border border-brand-300/40
                      focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:outline-none
-                     disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-150
+                     disabled:opacity-50 disabled:cursor-not-allowed transition duration-150
                      flex items-center justify-center gap-2 mt-2"
         >
           {loading ? (
@@ -258,7 +257,7 @@ export default function Signup() {
               <span>Creating Account…</span>
             </>
           ) : (
-            <span>Register & Receive OTP</span>
+            <span>Create account</span>
           )}
         </button>
       </form>
@@ -270,7 +269,7 @@ export default function Signup() {
         </div>
         <div className="relative flex justify-center text-[10px]">
           <span className="px-3 bg-surface-card label-caps !text-content-muted">
-            OR REGISTER WITH
+            or
           </span>
         </div>
       </div>
@@ -287,7 +286,7 @@ export default function Signup() {
         Already have an account?{' '}
         <Link
           to="/login"
-          className="font-bold text-brand-400 hover:text-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded"
+          className="font-semibold text-brand-400 hover:text-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded"
         >
           Sign in
         </Link>

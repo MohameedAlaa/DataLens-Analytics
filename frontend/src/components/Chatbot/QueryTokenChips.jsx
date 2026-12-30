@@ -99,7 +99,7 @@ export default function QueryTokenChips({ tokens, datasetId }) {
             <Calendar className={`w-3 h-3 flex-shrink-0 ${isAmbiguousOrPartial ? 'text-amber-400' : 'text-zinc-400'}`} />
             <span>{t.expression}</span>
             {isAmbiguousOrPartial && (
-              <span className="text-[10px] text-amber-400/80 uppercase font-sans">({t.resolution_status})</span>
+              <span className="text-[11px] text-amber-400/80 capitalize font-sans">({t.resolution_status})</span>
             )}
           </button>
         );

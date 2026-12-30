@@ -137,7 +137,7 @@ export default function CalculationTransparencyDrawer({ calculationTrace, datase
                 )}
               </div>
               <div
-                className="font-mono text-sm font-bold text-[#d4f237]"
+                className="font-mono text-sm font-semibold text-[#d4f237]"
                 data-testid="calculation-result-value"
               >
                 {formattedValue}
@@ -296,7 +296,7 @@ export default function CalculationTransparencyDrawer({ calculationTrace, datase
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
               {trace.total_row_count !== undefined && trace.total_row_count !== null && (
                 <div className="p-2 rounded-lg bg-surface-elevated/60 border border-surface-border">
-                  <div className="text-[9.5px] font-mono uppercase tracking-wider text-content-muted">
+                  <div className="text-[11px] text-content-muted">
                     Total Rows
                   </div>
                   <div
@@ -309,7 +309,7 @@ export default function CalculationTransparencyDrawer({ calculationTrace, datase
               )}
               {trace.filter_row_count !== undefined && trace.filter_row_count !== null && (
                 <div className="p-2 rounded-lg bg-surface-elevated/60 border border-surface-border">
-                  <div className="text-[9.5px] font-mono uppercase tracking-wider text-content-muted">
+                  <div className="text-[11px] text-content-muted">
                     Filtered Rows
                   </div>
                   <div
@@ -322,7 +322,7 @@ export default function CalculationTransparencyDrawer({ calculationTrace, datase
               )}
               {trace.sample_size_valid !== undefined && trace.sample_size_valid !== null && (
                 <div className="p-2 rounded-lg bg-surface-elevated/60 border border-surface-border">
-                  <div className="text-[9.5px] font-mono uppercase tracking-wider text-content-muted">
+                  <div className="text-[11px] text-content-muted">
                     Valid Observations
                   </div>
                   <div
@@ -335,7 +335,7 @@ export default function CalculationTransparencyDrawer({ calculationTrace, datase
               )}
               {trace.null_count_excluded !== undefined && trace.null_count_excluded !== null && (
                 <div className="p-2 rounded-lg bg-surface-elevated/60 border border-surface-border">
-                  <div className="text-[9.5px] font-mono uppercase tracking-wider text-content-muted">
+                  <div className="text-[11px] text-content-muted">
                     Nulls Excluded
                   </div>
                   <div

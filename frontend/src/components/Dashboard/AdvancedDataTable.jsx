@@ -256,7 +256,7 @@ export default function AdvancedDataTable() {
   }
 
   return (
-    <div data-table-id="datalens-primary-table" className={`rounded-xl border border-surface-border bg-surface-card flex flex-col transition-all ${
+    <div data-table-id="datalens-primary-table" className={`rounded-xl border border-surface-border bg-surface-card flex flex-col transition ${
       isFullScreen ? 'fixed inset-4 z-50 shadow-elevated bg-surface-bg' : 'relative'
     }`}>
       {hiddenColumnNotice && (
@@ -373,7 +373,7 @@ export default function AdvancedDataTable() {
                     key={col}
                     data-column-name={col}
                     onClick={() => handleSort(col)}
-                    className={`p-3 font-semibold text-content-secondary cursor-pointer hover:text-content-primary select-none whitespace-nowrap group/th transition-all duration-300 ${
+                    className={`p-3 font-semibold text-content-secondary cursor-pointer hover:text-content-primary select-none whitespace-nowrap group/th transition duration-300 ${
                       highlightedColumn === col ? "ring-2 ring-brand-400 bg-brand-500/20 text-brand-300 " : ""
                     }${
                       freezeFirstCol && idx === 0 ? 'sticky left-0 bg-surface-elevated z-20 border-r border-surface-border' : ''
@@ -450,7 +450,7 @@ export default function AdvancedDataTable() {
                           <div className="flex items-center justify-between gap-2">
                             {isNullCell ? (
                               <span
-                                className="inline-flex items-center px-1.5 py-0.5 rounded bg-surface-elevated border border-surface-border text-[11px] font-mono text-content-muted uppercase"
+                                className="inline-flex items-center px-1.5 py-0.5 rounded bg-surface-elevated border border-surface-border text-[11px] font-mono text-content-muted"
                                 title="Missing / null cell"
                               >
                                 NULL

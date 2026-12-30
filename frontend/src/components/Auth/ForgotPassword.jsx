@@ -31,9 +31,8 @@ export default function ForgotPassword() {
 
   return (
     <AuthLayout
-      title="Reset Account Password"
-      subtitle="Enter your verified email to receive a single-use 6-digit recovery code."
-      badgeText="ACCOUNT RECOVERY"
+      title="Reset your password"
+      subtitle="We email you a 6-digit code that works once"
     >
       {/* Icon Badge */}
       <div className="w-12 h-12 rounded-2xl bg-brand-400/10 border border-brand-400/20 text-brand-400 mb-6 flex items-center justify-center">
@@ -73,7 +72,7 @@ export default function ForgotPassword() {
               className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-surface-elevated/70 border border-surface-border
                          text-sm text-content-primary placeholder-content-muted/60
                          focus:border-brand-400 focus:ring-1 focus:ring-brand-400/40 focus:outline-none
-                         hover:border-surface-borderStrong transition-all"
+                         hover:border-surface-borderStrong transition"
             />
           </div>
         </div>
@@ -81,11 +80,11 @@ export default function ForgotPassword() {
         <button
           type="submit"
           disabled={loading || !email}
-          className="w-full h-11 rounded-xl text-xs font-bold uppercase tracking-wider text-[#111215]
+          className="w-full h-11 rounded-xl text-sm font-semibold text-[#111215]
                      bg-brand-400 hover:bg-brand-500 active:scale-[0.98]
-                     border border-brand-300/40 shadow-sm shadow-brand-400/20
+                     border border-brand-300/40
                      focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:outline-none
-                     disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-150
+                     disabled:opacity-50 disabled:cursor-not-allowed transition duration-150
                      flex items-center justify-center gap-2 mt-2"
         >
           {loading ? (

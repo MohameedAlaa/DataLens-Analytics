@@ -120,7 +120,7 @@ export default function ErrorRecoveryCard({
       data-category={category}
       className={`
         relative rounded-2xl border ${theme.accentBorder} ${theme.bgTint}
-        backdrop-blur-sm p-4 sm:p-5 text-content-primary shadow-lg transition-all duration-200
+        backdrop-blur-sm p-4 sm:p-5 text-content-primary shadow-lg transition duration-200
         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400
         ${compact ? 'text-xs' : 'text-sm'}
         ${className}
@@ -129,7 +129,7 @@ export default function ErrorRecoveryCard({
       {/* ── Top Bar: Badges & Dismiss ────────────────────────── */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-medium font-mono uppercase tracking-wider bg-surface-card/60 border-surface-border text-content-secondary">
+          <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-medium font-mono capitalize bg-surface-card/60 border-surface-border text-content-secondary">
             <IconComponent className={`w-3.5 h-3.5 ${theme.accentText}`} />
             <span>{operation}</span>
           </div>
@@ -167,7 +167,7 @@ export default function ErrorRecoveryCard({
       <div className="mt-3 space-y-1.5">
         <h3
           data-testid="error-title"
-          className="font-bold text-content-primary tracking-tight text-sm sm:text-base flex items-center gap-2"
+          className="font-semibold text-content-primary tracking-tight text-sm sm:text-base flex items-center gap-2"
         >
           <span>{displayTitle}</span>
         </h3>
@@ -251,7 +251,7 @@ export default function ErrorRecoveryCard({
                 disabled={isRetrying}
                 onClick={() => handleActionClick('switch_sample')}
                 data-testid="action-switch-sample"
-                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-brand-500/15 hover:bg-brand-500/25 border border-brand-500/30 text-brand-300 flex items-center gap-1.5 transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-brand-500/15 hover:bg-brand-500/25 border border-brand-500/30 text-brand-300 flex items-center gap-1.5 transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
               >
                 <Sparkles className="w-3.5 h-3.5 text-brand-400" />
                 <span>{label}</span>
@@ -283,7 +283,7 @@ export default function ErrorRecoveryCard({
                 disabled={isRetrying}
                 onClick={() => handleActionClick(actionKey)}
                 data-testid="action-retry"
-                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-brand-500 text-surface-bg hover:bg-brand-400 transition-all flex items-center gap-1.5 active:scale-[0.98] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-brand-500 text-surface-bg hover:bg-brand-400 transition flex items-center gap-1.5 active:scale-[0.98] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
               >
                 <RefreshCw
                   className={`w-3.5 h-3.5 ${isRetrying ? 'animate-spin' : ''}`}

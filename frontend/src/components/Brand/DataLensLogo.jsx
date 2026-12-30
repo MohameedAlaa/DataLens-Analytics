@@ -30,7 +30,7 @@ export default function DataLensLogo({ size = 'md', variant = 'full', compactMob
       viewBox="0 0 64 64"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className="shrink-0 transition-transform duration-200 group-hover:scale-105"
+      className="shrink-0 transition-transform duration-200"
       focusable="false"
       role={isMarkOnly ? 'img' : undefined}
       aria-label={isMarkOnly ? 'DataLens Analytics' : undefined}
@@ -56,7 +56,7 @@ export default function DataLensLogo({ size = 'md', variant = 'full', compactMob
       <div
         className={`${compactMobile ? 'hidden md:inline-flex' : 'inline-flex'} items-baseline gap-1.5 leading-none whitespace-nowrap`}
       >
-        <span className={`font-bold text-content-primary tracking-tight ${config.text}`}>DataLens</span>
+        <span className={`font-semibold text-content-primary tracking-tight ${config.text}`}>DataLens</span>
         <span className={`font-normal text-content-muted tracking-tight ${config.text}`}>Analytics</span>
       </div>
       {compactMobile && <span className="sr-only md:hidden">DataLens Analytics</span>}

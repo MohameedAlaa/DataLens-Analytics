@@ -282,12 +282,12 @@ function InsightArtifactRenderer({ payload }) {
           <div className={`p-1.5 rounded-lg border ${meta.color}`}>
             <Icon className="w-3.5 h-3.5" />
           </div>
-          <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-content-secondary">
+          <span className="text-[11px] font-mono font-semibold capitalize text-content-secondary">
             {meta.badge}
           </span>
         </div>
         {score !== undefined && score !== null && (
-          <span className="px-2 py-0.5 rounded-full text-xs font-bold font-mono bg-brand-400 text-[#111215]">
+          <span className="px-2 py-0.5 rounded-full text-xs font-semibold font-mono bg-brand-400 text-[#111215]">
             {score}/100
           </span>
         )}
@@ -323,11 +323,11 @@ function MetricArtifactRenderer({ payload }) {
 
   return (
     <div className="rounded-xl border border-surface-border bg-surface-card p-4 flex flex-col justify-between space-y-2">
-      <span className="text-[11px] font-mono uppercase tracking-wider text-content-secondary">
+      <span className="text-[11px] text-content-secondary">
         {label}
       </span>
       <div className="flex items-baseline gap-1.5">
-        <span className="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-content-primary">
+        <span className="text-2xl sm:text-3xl font-semibold font-mono tracking-tight text-content-primary">
           {typeof val === 'number' ? val.toLocaleString() : String(val)}
         </span>
         {unit && <span className="text-sm font-mono text-content-secondary">{unit}</span>}
@@ -336,7 +336,7 @@ function MetricArtifactRenderer({ payload }) {
       <div className="flex items-center gap-2 pt-1">
         {changePct !== undefined && changePct !== null && (
           <span
-            className={`text-xs font-mono font-bold px-1.5 py-0.5 rounded ${
+            className={`text-xs font-mono font-semibold px-1.5 py-0.5 rounded ${
               changePct >= 0 ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'
             }`}
           >

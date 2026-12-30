@@ -67,9 +67,8 @@ export default function ResetPassword() {
 
   return (
     <AuthLayout
-      title="Create New Password"
-      subtitle="Enter your single-use recovery code and choose a secure password."
-      badgeText="CREDENTIAL RESET"
+      title="Choose a new password"
+      subtitle="Enter the code from your email, then the new password"
     >
       {/* Icon Badge */}
       <div className="w-12 h-12 rounded-2xl bg-brand-400/10 border border-brand-400/20 text-brand-400 mb-6 flex items-center justify-center">
@@ -110,7 +109,7 @@ export default function ResetPassword() {
               className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-surface-elevated/70 border border-surface-border
                          text-sm text-content-primary placeholder-content-muted/60
                          focus:border-brand-400 focus:ring-1 focus:ring-brand-400/40 focus:outline-none
-                         hover:border-surface-borderStrong transition-all"
+                         hover:border-surface-borderStrong transition"
             />
           </div>
         </div>
@@ -125,7 +124,7 @@ export default function ResetPassword() {
               6-Digit Recovery Code
             </label>
             <span className="text-[10px] font-mono text-content-muted">
-              FROM EMAIL
+              From your email
             </span>
           </div>
           <input
@@ -140,7 +139,7 @@ export default function ResetPassword() {
             className="w-full h-11 px-3.5 rounded-xl bg-surface-elevated/70 border border-surface-border
                        text-base text-content-primary placeholder-content-muted/40 font-mono tracking-widest text-center
                        focus:border-brand-400 focus:ring-1 focus:ring-brand-400/40 focus:outline-none
-                       hover:border-surface-borderStrong transition-all"
+                       hover:border-surface-borderStrong transition"
           />
         </div>
 
@@ -165,7 +164,7 @@ export default function ResetPassword() {
               className="w-full h-11 pl-10 pr-10 rounded-xl bg-surface-elevated/70 border border-surface-border
                          text-sm text-content-primary placeholder-content-muted/60
                          focus:border-brand-400 focus:ring-1 focus:ring-brand-400/40 focus:outline-none
-                         hover:border-surface-borderStrong transition-all font-mono"
+                         hover:border-surface-borderStrong transition font-mono"
             />
             <button
               type="button"
@@ -199,7 +198,7 @@ export default function ResetPassword() {
               className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-surface-elevated/70 border border-surface-border
                          text-sm text-content-primary placeholder-content-muted/60
                          focus:border-brand-400 focus:ring-1 focus:ring-brand-400/40 focus:outline-none
-                         hover:border-surface-borderStrong transition-all font-mono"
+                         hover:border-surface-borderStrong transition font-mono"
             />
           </div>
         </div>
@@ -240,11 +239,11 @@ export default function ResetPassword() {
         <button
           type="submit"
           disabled={loading || code.length !== 6 || !isPasswordLongEnough}
-          className="w-full h-11 rounded-xl text-xs font-bold uppercase tracking-wider text-[#111215]
+          className="w-full h-11 rounded-xl text-sm font-semibold text-[#111215]
                      bg-brand-400 hover:bg-brand-500 active:scale-[0.98]
-                     border border-brand-300/40 shadow-sm shadow-brand-400/20
+                     border border-brand-300/40
                      focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:outline-none
-                     disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-150
+                     disabled:opacity-50 disabled:cursor-not-allowed transition duration-150
                      flex items-center justify-center gap-2 mt-2"
         >
           {loading ? (

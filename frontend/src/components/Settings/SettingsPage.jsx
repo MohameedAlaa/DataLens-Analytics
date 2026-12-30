@@ -203,8 +203,8 @@ export default function SettingsPage() {
         {/* Page Heading */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-surface-border pb-5">
           <div>
-            <p className="label-caps !text-brand-400 mb-1">USER PREFERENCES & CREDENTIALS</p>
-            <h1 className="text-xl sm:text-2xl font-bold text-content-primary tracking-tight">
+            <p className="label-caps !text-brand-400 mb-1">Your account</p>
+            <h1 className="text-xl sm:text-2xl font-semibold text-content-primary tracking-tight">
               Account Settings
             </h1>
             <p className="body-xs mt-1">
@@ -213,16 +213,16 @@ export default function SettingsPage() {
           </div>
           {displayUser.email && (
             <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-surface-card border border-surface-border self-start sm:self-auto">
-              <div className="w-9 h-9 rounded-xl bg-brand-400/15 border border-brand-400/30 text-brand-300 flex items-center justify-center text-sm font-bold font-mono">
+              <div className="w-9 h-9 rounded-xl bg-brand-400/15 border border-brand-400/30 text-brand-300 flex items-center justify-center text-sm font-semibold font-mono">
                 {(displayUser.full_name || displayUser.email || 'U').charAt(0).toUpperCase()}
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-content-primary truncate max-w-[180px]">
+                  <span className="text-xs font-semibold text-content-primary truncate max-w-[180px]">
                     {displayUser.full_name || 'Workspace User'}
                   </span>
                   <span
-                    className={`px-2 py-0.5 text-[11px] font-mono font-bold uppercase rounded-md border ${
+                    className={`px-2 py-0.5 text-[11px] font-mono font-semibold capitalize rounded-md border ${
                       isAdmin
                         ? 'bg-brand-400/15 text-brand-300 border-brand-400/30'
                         : 'bg-surface-elevated text-content-secondary border-surface-border'
@@ -278,7 +278,7 @@ export default function SettingsPage() {
                   {displayUser.is_verified && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-mono font-semibold text-emerald-400">
                       <ShieldCheck className="w-3 h-3" />
-                      VERIFIED
+                      Verified
                     </span>
                   )}
                 </div>
@@ -351,7 +351,7 @@ export default function SettingsPage() {
 
                   <div className="pt-1 flex items-center justify-between">
                     <span className="text-[11px] font-mono text-content-muted">
-                      Role: <strong className="text-content-secondary uppercase">{displayUser.role || 'user'}</strong>
+                      Role: <strong className="text-content-secondary capitalize">{displayUser.role || 'user'}</strong>
                     </span>
                     <button type="submit" disabled={savingProfile} className="btn-primary">
                       {savingProfile ? (
@@ -409,7 +409,7 @@ export default function SettingsPage() {
                         className="flex items-center justify-between p-3 rounded-xl bg-surface-elevated/50 border border-surface-border"
                       >
                         <div>
-                          <p className="text-xs font-semibold text-content-primary uppercase font-mono">
+                          <p className="text-xs font-semibold text-content-primary capitalize font-mono">
                             {acct.provider} OAuth 2.0
                           </p>
                           <p className="text-[11px] text-content-muted">
@@ -420,7 +420,7 @@ export default function SettingsPage() {
                           </p>
                         </div>
                         <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
-                          CONNECTED
+                          Connected
                         </span>
                       </div>
                     ))
@@ -495,7 +495,7 @@ export default function SettingsPage() {
                           <Link
                             to="/login"
                             onClick={logout}
-                            className="inline-flex items-center gap-1.5 text-[11px] font-bold text-brand-400 hover:text-brand-300 underline"
+                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-brand-400 hover:text-brand-300 underline"
                           >
                             Sign in again with your new password
                           </Link>

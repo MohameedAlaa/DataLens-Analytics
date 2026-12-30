@@ -245,7 +245,7 @@ export default function QueryAutocomplete({
       data-testid="copilot-autocomplete-listbox"
       className="absolute bottom-full left-0 right-0 mb-1.5 bg-surface-elevated border border-surface-border rounded-xl shadow-2xl p-1.5 z-40 max-h-56 overflow-y-auto custom-scrollbar animate-fadeIn"
     >
-      <div className="px-2 py-1 text-[10px] font-mono text-content-muted uppercase tracking-wider flex items-center justify-between border-b border-surface-border/50 mb-1">
+      <div className="px-2 py-1 text-[11px] text-content-muted flex items-center justify-between border-b border-surface-border/50 mb-1">
         <span>Suggested schema entities</span>
         <span>↑↓ to navigate · Enter to select</span>
       </div>

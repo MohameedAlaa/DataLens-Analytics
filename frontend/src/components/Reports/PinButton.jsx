@@ -37,7 +37,7 @@ export default function PinButton({
       className={`
         inline-flex items-center gap-1 rounded-lg border border-surface-border/70
         bg-surface-elevated/80 text-content-secondary hover:text-brand-400
-        hover:border-brand-500/40 hover:bg-brand-500/10 transition-all duration-150
+        hover:border-brand-500/40 hover:bg-brand-500/10 transition duration-150
         active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400
         ${isXs ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-1 text-xs'}
         ${className}

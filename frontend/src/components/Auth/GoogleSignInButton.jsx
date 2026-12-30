@@ -151,7 +151,7 @@ export default function GoogleSignInButton({ onStart, onError, onSuccess, showIn
           onClick={handleManualClick}
           disabled={loading}
           className="w-full h-11 px-4 rounded-xl border border-surface-border bg-surface-elevated/70 hover:bg-surface-elevated hover:border-surface-borderStrong active:scale-[0.98]
-                     transition-all flex items-center justify-center gap-3 text-xs font-semibold text-content-primary
+                     transition flex items-center justify-center gap-3 text-xs font-semibold text-content-primary
                      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
         >
           {loading ? (

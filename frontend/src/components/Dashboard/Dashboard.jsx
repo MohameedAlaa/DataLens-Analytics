@@ -135,13 +135,13 @@ function ChartCard({ id, title, icon: Icon, iconColor, badge, accentClass, child
         hover:border-surface-borderStrong ${accentClass || ''}`}
     >
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-2 text-xs font-bold text-content-primary">
+        <div className="flex items-center gap-2 text-xs font-semibold text-content-primary">
           <div className={`p-1.5 rounded-lg border ${iconColor || 'bg-brand-500/10 text-brand-400 border-brand-500/20'}`}>
             <Icon className="w-4 h-4" />
           </div>
           <span className="tracking-tight">{title}</span>
           {badge && (
-            <span className="ml-1 text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-brand-500/10 text-brand-400 border border-brand-500/20">
+            <span className="ml-1 text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded-md bg-brand-500/10 text-brand-400 border border-brand-500/20">
               {badge}
             </span>
           )}
@@ -727,7 +727,7 @@ function CorrelationHeatmap({ rows, numericColumns }) {
                   <div
                     key={colCol}
                     title={`${rowCol} × ${colCol}: ${val}`}
-                    className="flex items-center justify-center text-[9px] font-bold border border-surface-bg/30 transition-all hover:scale-105 cursor-default"
+                    className="flex items-center justify-center text-[9px] font-semibold border border-surface-bg/30 transition cursor-default"
                     style={{
                       width: cellSize,
                       height: cellSize,
@@ -819,7 +819,7 @@ function SectionHeader({ icon: Icon, label }) {
       <div className="p-1.5 rounded-lg bg-surface-elevated text-content-secondary border border-surface-border">
         <Icon className="w-4 h-4" />
       </div>
-      <h3 className="label-caps font-bold text-content-primary">{label}</h3>
+      <h3 className="label-caps font-semibold text-content-primary">{label}</h3>
     </div>
   );
 }
@@ -862,7 +862,7 @@ function AnalyticsSummaryCards({ rows, numericColumns, catColumns }) {
       {stats.map((stat) => (
         <div
           key={stat.label}
-          className="rounded-2xl border border-surface-border bg-surface-card/90 p-4 shadow-card hover:shadow-elevated hover:border-surface-borderStrong transition-all duration-150 flex flex-col justify-between"
+          className="rounded-2xl border border-surface-border bg-surface-card/90 p-4 shadow-card hover:shadow-elevated hover:border-surface-borderStrong transition duration-150 flex flex-col justify-between"
         >
           <div className="flex items-center justify-between gap-1">
             <p className="label-caps">{stat.label}</p>
@@ -874,7 +874,7 @@ function AnalyticsSummaryCards({ rows, numericColumns, catColumns }) {
             />
           </div>
           <div>
-            <p className={`mt-1.5 text-xl font-bold font-mono tracking-tight ${stat.highlight || 'text-content-primary'}`}>
+            <p className={`mt-1.5 text-xl font-semibold font-mono tracking-tight ${stat.highlight || 'text-content-primary'}`}>
               {stat.value}
             </p>
             <p className="mt-1 text-[11px] text-content-secondary">{stat.hint}</p>
@@ -1290,14 +1290,14 @@ export default memo(function Dashboard({ onPrefillCopilot, isCopilotDocked = fal
             >
               <Layers className="w-3.5 h-3.5 text-terracotta-400" />
               <span>
-                Isolated Slice: <span className="font-mono font-bold text-white">{isolatedSlice.label}</span>
+                Isolated Slice: <span className="font-mono font-semibold text-white">{isolatedSlice.label}</span>
                 <span className="ml-1.5 text-terracotta-300/80">({isolatedRows.length} of {rows.length} rows)</span>
               </span>
               <button
                 type="button"
                 data-testid="exit-isolation-btn"
                 onClick={handleExitIsolation}
-                className="ml-2 px-2 py-0.5 rounded-lg bg-terracotta-500/20 hover:bg-terracotta-500/30 border border-terracotta-500/40 text-terracotta-300 hover:text-white font-mono text-[11px] font-bold transition-colors flex items-center gap-1"
+                className="ml-2 px-2 py-0.5 rounded-lg bg-terracotta-500/20 hover:bg-terracotta-500/30 border border-terracotta-500/40 text-terracotta-300 hover:text-white font-mono text-[11px] font-semibold transition-colors flex items-center gap-1"
               >
                 <X className="w-3 h-3" />
                 Exit Isolation

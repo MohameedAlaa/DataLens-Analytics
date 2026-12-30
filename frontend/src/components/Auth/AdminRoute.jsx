@@ -38,7 +38,7 @@ export default function AdminRoute({ children }) {
           </div>
           <div className="space-y-1.5">
             <p className="label-caps !text-red-400">403 FORBIDDEN • RBAC POLICY</p>
-            <h1 className="text-lg font-bold text-content-primary tracking-tight">
+            <h1 className="text-lg font-semibold text-content-primary tracking-tight">
               Administrative Privileges Required
             </h1>
             <p className="body-xs">

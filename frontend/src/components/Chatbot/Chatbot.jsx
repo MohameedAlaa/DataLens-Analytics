@@ -306,7 +306,7 @@ export default function Chatbot({
               {isChatOpen ? (
                 <X className="w-5 h-5 text-[#111215] transition-transform duration-200" />
               ) : (
-                <Bot className="w-5 h-5 transition-transform duration-200 group-hover:scale-110" />
+                <Bot className="w-5 h-5 transition-transform duration-200" />
               )}
               {/* Live status dot */}
               <span
@@ -343,7 +343,7 @@ export default function Chatbot({
           className={
             effectiveLayoutMode === 'docked'
               ? 'relative z-20 w-[400px] shrink-0 h-full border-l border-surface-border bg-surface-card flex flex-col overflow-hidden motion-reduce:transition-none'
-              : 'fixed z-50 flex flex-col overflow-hidden inset-0 rounded-none sm:inset-auto sm:bottom-20 sm:right-5 sm:w-[400px] sm:h-[580px] sm:max-h-[calc(100vh-7.5rem)] bg-surface-card border border-surface-border sm:rounded-xl shadow-2xl transition-all duration-150 motion-reduce:transition-none'
+              : 'fixed z-50 flex flex-col overflow-hidden inset-0 rounded-none sm:inset-auto sm:bottom-20 sm:right-5 sm:w-[400px] sm:h-[580px] sm:max-h-[calc(100vh-7.5rem)] bg-surface-card border border-surface-border sm:rounded-xl shadow-2xl transition duration-150 motion-reduce:transition-none'
           }
         >
           {/* ── Header ── */}
@@ -354,7 +354,7 @@ export default function Chatbot({
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <h2 className="text-xs font-bold text-content-primary tracking-tight whitespace-nowrap">AI Copilot</h2>
+                  <h2 className="text-xs font-semibold text-content-primary tracking-tight whitespace-nowrap">AI Copilot</h2>
                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] font-mono font-medium bg-brand-400/10 text-brand-400 border border-brand-400/25 whitespace-nowrap shrink-0">
                     <span className="w-1.5 h-1.5 rounded-full bg-brand-400 shrink-0" />
                     Gemini
@@ -506,7 +506,7 @@ export default function Chatbot({
                     aria-label="Threads list"
                     className="absolute left-0 top-full mt-1.5 w-56 max-h-60 overflow-y-auto z-30 rounded-xl bg-surface-card/95 backdrop-blur-md border border-surface-border shadow-xl p-1 space-y-0.5 custom-scrollbar"
                   >
-                    <div className="px-2 py-1 text-[10px] font-semibold text-content-muted uppercase tracking-wider">
+                    <div className="px-2 py-1 text-[11px] font-semibold text-content-muted">
                       Switch Thread
                     </div>
                     {Array.isArray(threads) && threads.map((t) => {
@@ -586,7 +586,7 @@ export default function Chatbot({
                   <Sparkles className="w-5 h-5" />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-xs font-bold text-content-primary">Ask anything about your data</h3>
+                  <h3 className="text-xs font-semibold text-content-primary">Ask anything about your data</h3>
                   <p className="text-[11px] text-content-secondary leading-relaxed max-w-[280px] mx-auto">
                     Compute metrics, analyze distributions, detect outliers, and discover patterns.
                   </p>
@@ -595,7 +595,7 @@ export default function Chatbot({
                 {/* Contextual Suggested Questions Chips */}
                 {suggestedQuestions.length > 0 && (
                   <div className="pt-2 space-y-1.5 text-left">
-                    <p className="text-[10px] font-semibold text-content-muted uppercase tracking-wider px-1">
+                    <p className="text-[11px] font-semibold text-content-muted px-1">
                       Suggested Questions
                     </p>
                     <div className="space-y-1.5">
@@ -611,7 +611,7 @@ export default function Chatbot({
                                 handleSend();
                               }
                             }}
-                            className="w-full text-left p-2.5 rounded-xl border border-surface-border bg-surface-elevated/40 hover:bg-surface-elevated hover:border-brand-500/30 transition-all flex items-start gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+                            className="w-full text-left p-2.5 rounded-xl border border-surface-border bg-surface-elevated/40 hover:bg-surface-elevated hover:border-brand-500/30 transition flex items-start gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
                           >
                             <QIcon className="w-3.5 h-3.5 text-brand-400 shrink-0 mt-0.5" />
                             <span className="text-[11px] text-content-secondary group-hover:text-content-primary transition-colors flex-1 leading-snug">
@@ -641,7 +641,7 @@ export default function Chatbot({
                         aria-label="Delete this turn from conversation context"
                         title="Delete this turn from conversation context"
                         onClick={() => deleteTurn(msg.turnId)}
-                        className="opacity-0 group-hover/turn:opacity-100 focus-visible:opacity-100 p-1.5 rounded-lg text-content-muted hover:text-rose-400 hover:bg-rose-500/10 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 shrink-0 mt-1"
+                        className="opacity-0 group-hover/turn:opacity-100 focus-visible:opacity-100 p-1.5 rounded-lg text-content-muted hover:text-rose-400 hover:bg-rose-500/10 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 shrink-0 mt-1"
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
@@ -653,7 +653,7 @@ export default function Chatbot({
                             ul: ({ node, ...props }) => <ul className="list-disc pl-4 space-y-1 my-1" {...props} />,
                             ol: ({ node, ...props }) => <ol className="list-decimal pl-4 space-y-1 my-1" {...props} />,
                             li: ({ node, ...props }) => <li className="text-[11px]" {...props} />,
-                            strong: ({ node, ...props }) => <strong className="font-bold text-brand-300" {...props} />,
+                            strong: ({ node, ...props }) => <strong className="font-semibold text-brand-300" {...props} />,
                           }}
                         >
                           {msg.content}
@@ -701,7 +701,7 @@ export default function Chatbot({
                           ul: ({ node, ...props }) => <ul className="list-disc pl-4 space-y-1 my-1" {...props} />,
                           ol: ({ node, ...props }) => <ol className="list-decimal pl-4 space-y-1 my-1" {...props} />,
                           li: ({ node, ...props }) => <li className="text-[11px]" {...props} />,
-                          strong: ({ node, ...props }) => <strong className="font-bold text-brand-300" {...props} />,
+                          strong: ({ node, ...props }) => <strong className="font-semibold text-brand-300" {...props} />,
                         }}
                       >
                         {msg.content}
@@ -718,7 +718,7 @@ export default function Chatbot({
                       {/* Deterministic Analytics Badge: fallback for legacy messages without a valid calculation trace */}
                       {!isValidCalculationTrace(msg.calculationTrace, msg.dataset_id || datasetInfo?.dataset_id) && msg.analytics && (
                         <div className="mt-2 p-2 rounded-xl bg-brand-500/10 border border-brand-500/25 text-[11px] space-y-1">
-                          <div className="flex items-center justify-between text-brand-400 font-bold uppercase tracking-wider text-[10px]">
+                          <div className="flex items-center justify-between text-brand-400 font-semibold text-[11px]">
                             <span className="flex items-center gap-1">
                               <Zap className="w-3 h-3 text-brand-400" /> Deterministic Analytics
                             </span>

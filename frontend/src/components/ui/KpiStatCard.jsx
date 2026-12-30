@@ -40,7 +40,7 @@ export default function KpiStatCard({
   const content = (
     <>
       <div className="flex items-center justify-between gap-2 mb-1.5">
-        <span className="text-[11px] font-mono font-semibold uppercase tracking-[0.06em] text-content-muted truncate">
+        <span className="text-[11px] font-semibold text-content-muted truncate">
           {label}
         </span>
         {badge && <span className="shrink-0">{badge}</span>}

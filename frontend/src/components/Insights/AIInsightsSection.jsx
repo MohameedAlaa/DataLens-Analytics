@@ -297,11 +297,11 @@ function SectionHeader({ icon: Icon, title, badge, badgeColor = 'text-brand-400 
 
       </div>
 
-      <h3 className="text-xs font-bold text-content-primary uppercase tracking-wide">{title}</h3>
+      <h3 className="text-xs font-semibold text-content-primary">{title}</h3>
 
       {badge && (
 
-        <span className={`ml-auto px-2 py-0.5 text-[10px] font-bold rounded-full border ${badgeColor}`}>{badge}</span>
+        <span className={`ml-auto px-2 py-0.5 text-[10px] font-semibold rounded-full border ${badgeColor}`}>{badge}</span>
 
       )}
 
@@ -323,7 +323,7 @@ function MetricCard({ icon: Icon, iconColor, title, value, desc, severity, bg, b
 
       className={`p-4 rounded-xl border ${border || 'border-surface-border'} ${bg || 'bg-surface-elevated/40'}
 
-        space-y-1.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg
+        space-y-1.5 transition duration-200 hover:shadow-lg
 
         ${onClick ? 'cursor-pointer hover:border-brand-500/40' : ''}`}
 
@@ -339,15 +339,15 @@ function MetricCard({ icon: Icon, iconColor, title, value, desc, severity, bg, b
 
         {severity && (
 
-          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${severity}`}>{severity}</span>
+          <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${severity}`}>{severity}</span>
 
         )}
 
       </div>
 
-      <p className="text-[10px] uppercase font-bold text-content-muted tracking-wider">{title}</p>
+      <p className="text-[11px] font-semibold text-content-muted">{title}</p>
 
-      <p className={`text-lg font-extrabold ${iconColor || 'text-content-primary'}`}>{value}</p>
+      <p className={`text-lg font-semibold ${iconColor || 'text-content-primary'}`}>{value}</p>
 
       {desc && <p className="text-[11px] text-content-secondary leading-relaxed">{desc}</p>}
 
@@ -837,7 +837,7 @@ export default function AIInsightsSection({ onPromptSelect }) {
 
     return (
 
-      <div className="rounded-2xl border border-surface-border bg-surface-card/90 overflow-hidden shadow-card hover:border-surface-borderStrong transition-all duration-150">
+      <div className="rounded-2xl border border-surface-border bg-surface-card/90 overflow-hidden shadow-card hover:border-surface-borderStrong transition duration-150">
 
         <div className="w-full flex items-center justify-between gap-2 p-4 sm:p-5 hover:bg-surface-elevated/40 active:bg-surface-elevated/60 transition-colors">
 
@@ -861,7 +861,7 @@ export default function AIInsightsSection({ onPromptSelect }) {
 
                 </div>
 
-                <span className="text-xs font-bold text-content-primary tracking-tight uppercase">{title}</span>
+                <span className="text-xs font-semibold text-content-primary tracking-tight">{title}</span>
 
               </div>
 
@@ -1061,7 +1061,7 @@ export default function AIInsightsSection({ onPromptSelect }) {
 
             <div className="flex-1">
 
-              <p className={`text-sm font-bold ${healthStatus.color}`}>
+              <p className={`text-sm font-semibold ${healthStatus.color}`}>
 
                 {authHygiene.status === 'ready'
 
@@ -1089,7 +1089,7 @@ export default function AIInsightsSection({ onPromptSelect }) {
 
                 <div
 
-                  className={`h-full rounded-full transition-all duration-700 ${
+                  className={`h-full rounded-full transition duration-700 ${
 
                     healthScore >= 90 ? 'bg-emerald-400' : healthScore >= 80 ? 'bg-teal-400' : healthScore >= 60 ? 'bg-amber-400' : 'bg-red-400'
 
@@ -1242,7 +1242,7 @@ export default function AIInsightsSection({ onPromptSelect }) {
 
             <div className="space-y-2">
 
-              <p className="text-[11px] font-bold uppercase text-content-muted">Columns With Highest Missing Values</p>
+              <p className="text-[11px] font-semibold text-content-muted">Columns With Highest Missing Values</p>
 
               <div className="space-y-1.5">
 
@@ -1258,7 +1258,7 @@ export default function AIInsightsSection({ onPromptSelect }) {
 
                     <div className="flex items-center gap-2 text-xs">
 
-                      <span className={`font-bold ${Number(pct) > 20 ? 'text-red-400' : Number(pct) >= 5 ? 'text-amber-400' : 'text-emerald-400'}`}>{count} missing</span>
+                      <span className={`font-semibold ${Number(pct) > 20 ? 'text-red-400' : Number(pct) >= 5 ? 'text-amber-400' : 'text-emerald-400'}`}>{count} missing</span>
 
                       <span className="text-content-muted">({pct}%)</span>
 
@@ -1369,7 +1369,7 @@ export default function AIInsightsSection({ onPromptSelect }) {
 
               return (
 
-                <div key={i} className={`p-3.5 rounded-xl border transition-all hover:border-brand-500/30 cursor-pointer
+                <div key={i} className={`p-3.5 rounded-xl border transition hover:border-brand-500/30 cursor-pointer
 
                   ${isStrong ? 'border-brand-500/20 bg-brand-500/5' : 'border-surface-border bg-surface-elevated/40'}`}
 
@@ -1395,9 +1395,9 @@ export default function AIInsightsSection({ onPromptSelect }) {
 
                       </div>
 
-                      <span className={`text-xs font-bold ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>{pair.val}</span>
+                      <span className={`text-xs font-semibold ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>{pair.val}</span>
 
-                      {isStrong && <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-brand-400 text-[#111215]">Strong</span>}
+                      {isStrong && <span className="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-brand-400 text-[#111215]">Strong</span>}
 
                     </div>
 
@@ -1445,7 +1445,7 @@ export default function AIInsightsSection({ onPromptSelect }) {
 
             {outliers.map((o) => (
 
-              <div key={o.col} className={`p-3.5 rounded-xl border ${o.sevBg} ${o.sevBg.replace('bg-', 'border-').replace('/10', '/20')} transition-all hover:opacity-90 cursor-pointer`}
+              <div key={o.col} className={`p-3.5 rounded-xl border ${o.sevBg} ${o.sevBg.replace('bg-', 'border-').replace('/10', '/20')} transition hover:opacity-90 cursor-pointer`}
 
                 onClick={() => onPromptSelect && onPromptSelect(`Find and explain outliers in the ${o.col} column`)}>
 
@@ -1453,7 +1453,7 @@ export default function AIInsightsSection({ onPromptSelect }) {
 
                   <div className="flex-1 min-w-0">
 
-                    <p className="text-xs font-bold text-content-primary truncate">{o.col}</p>
+                    <p className="text-xs font-semibold text-content-primary truncate">{o.col}</p>
 
                     <p className="text-[10px] text-content-secondary mt-0.5">
 
@@ -1467,7 +1467,7 @@ export default function AIInsightsSection({ onPromptSelect }) {
 
                     <span className="text-content-muted">{o.pct}%</span>
 
-                    <span className={`font-bold px-2 py-0.5 rounded text-[10px] ${o.sevColor} ${o.sevBg} border ${o.sevBg.replace('bg-', 'border-').replace('/10', '/30')}`}>{o.severity}</span>
+                    <span className={`font-semibold px-2 py-0.5 rounded text-[10px] ${o.sevColor} ${o.sevBg} border ${o.sevBg.replace('bg-', 'border-').replace('/10', '/30')}`}>{o.severity}</span>
 
                   </div>
 
@@ -1509,13 +1509,13 @@ export default function AIInsightsSection({ onPromptSelect }) {
 
                 onClick={() => onPromptSelect && onPromptSelect(`Describe the statistical distribution of ${d.col}`)}
 
-                className="p-4 rounded-xl border border-surface-border bg-surface-elevated/40 space-y-2.5 hover:border-brand-500/30 cursor-pointer transition-all hover:-translate-y-0.5">
+                className="p-4 rounded-xl border border-surface-border bg-surface-elevated/40 space-y-2.5 hover:border-brand-500/30 cursor-pointer transition">
 
                 <div className="flex items-center justify-between">
 
-                  <p className="text-xs font-bold text-content-primary truncate max-w-[70%]">{d.col}</p>
+                  <p className="text-xs font-semibold text-content-primary truncate max-w-[70%]">{d.col}</p>
 
-                  <span className={`text-[10px] px-2 py-0.5 rounded font-bold ${d.shapeBg} ${d.shapeColor}`}>{d.shape}</span>
+                  <span className={`text-[10px] px-2 py-0.5 rounded font-semibold ${d.shapeBg} ${d.shapeColor}`}>{d.shape}</span>
 
                 </div>
 
@@ -1583,13 +1583,13 @@ export default function AIInsightsSection({ onPromptSelect }) {
 
               onClick={() => onPromptSelect && onPromptSelect(`Create a ${rec.type} for ${rec.cols.join(' and ')}`)}
 
-              className={`p-4 rounded-xl border border-surface-border ${rec.bg} hover:border-brand-500/30 cursor-pointer transition-all hover:-translate-y-0.5 space-y-2`}>
+              className={`p-4 rounded-xl border border-surface-border ${rec.bg} hover:border-brand-500/30 cursor-pointer transition space-y-2`}>
 
               <div className="flex items-center gap-2.5">
 
                 <span className={`text-xl ${rec.color}`}>{rec.icon}</span>
 
-                <p className={`text-xs font-bold ${rec.color}`}>{rec.type}</p>
+                <p className={`text-xs font-semibold ${rec.color}`}>{rec.type}</p>
 
               </div>
 
@@ -1625,9 +1625,9 @@ export default function AIInsightsSection({ onPromptSelect }) {
 
               onClick={() => onPromptSelect && onPromptSelect(q.text)}
 
-              className="flex items-start gap-2.5 p-3 rounded-xl border border-surface-border bg-surface-elevated/40 text-left hover:bg-surface-elevated hover:border-brand-500/30 transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
+              className="flex items-start gap-2.5 p-3 rounded-xl border border-surface-border bg-surface-elevated/40 text-left hover:bg-surface-elevated hover:border-brand-500/30 transition group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
 
-              <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-brand-500/10 text-brand-400 border border-brand-500/20 flex-shrink-0 mt-0.5">{q.category}</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-brand-500/10 text-brand-400 border border-brand-500/20 flex-shrink-0 mt-0.5">{q.category}</span>
 
               <p className="text-xs text-content-secondary group-hover:text-content-primary transition-colors">{q.text}</p>
 

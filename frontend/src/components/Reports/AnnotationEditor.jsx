@@ -94,7 +94,7 @@ export default function AnnotationEditor({
       )}
 
       <div>
-        <label className="block text-[10px] font-mono uppercase text-content-muted mb-1">
+        <label className="block text-[11px] text-content-muted mb-1">
           Card Title (optional, max 255 chars)
         </label>
         <input
@@ -109,7 +109,7 @@ export default function AnnotationEditor({
 
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label className="text-[10px] font-mono uppercase text-content-muted">
+          <label className="text-[11px] text-content-muted">
             Commentary / Notes (Markdown supported, max 5,000 chars)
           </label>
           <span className="text-[10px] font-mono text-content-muted">

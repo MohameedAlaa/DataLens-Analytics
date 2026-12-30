@@ -189,7 +189,7 @@ export default function Navbar({
               className="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded-xl bg-surface-card/80 border border-surface-border hover:border-brand-500/40 transition-colors"
               title={`Account Settings (${user.email})`}
             >
-              <div className="w-5 h-5 rounded-full bg-brand-500/20 text-brand-300 flex items-center justify-center text-[10px] font-bold">
+              <div className="w-5 h-5 rounded-full bg-brand-500/20 text-brand-300 flex items-center justify-center text-[10px] font-semibold">
                 {(user.full_name || user.email || 'U').charAt(0).toUpperCase()}
               </div>
               <span className="text-xs text-content-secondary max-w-[110px] truncate">
@@ -244,7 +244,7 @@ export default function Navbar({
               data-testid="hygiene-error-boundary-fallback"
             >
               <div className="p-6 rounded-2xl border border-red-500/20 bg-surface-card text-center space-y-3 max-w-md w-full shadow-2xl">
-                <h3 className="text-sm font-bold text-red-400">Dataset Hygiene Scorecard Unavailable</h3>
+                <h3 className="text-sm font-semibold text-red-400">Dataset Hygiene Scorecard Unavailable</h3>
                 <p className="text-xs text-content-secondary">
                   The hygiene scorecard encountered an unexpected error and could not be displayed. Your workspace and dataset remain safe.
                 </p>

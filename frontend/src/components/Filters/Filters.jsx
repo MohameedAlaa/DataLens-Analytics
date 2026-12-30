@@ -518,7 +518,7 @@ export default function Filters() {
           {activeChips.length > 0 && (
             <div className="p-2 rounded-xl bg-surface-elevated/40 border border-surface-border space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-content-muted font-semibold">
+                <span className="text-[11px] text-content-muted font-semibold">
                   Applied ({activeChips.length})
                 </span>
                 <button
@@ -618,7 +618,7 @@ export default function Filters() {
                 return (
                   <div
                     key={col}
-                    className={`rounded-lg border transition-all duration-150 overflow-hidden ${
+                    className={`rounded-lg border transition duration-150 overflow-hidden ${
                       isColActive
                         ? 'border-brand-500/35 bg-surface-elevated/30'
                         : 'border-surface-border/80 bg-surface-card/40 hover:border-surface-borderStrong'

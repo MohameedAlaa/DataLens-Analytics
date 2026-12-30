@@ -159,7 +159,7 @@ export default function DeleteDatasetModal({
             <div className="min-w-0">
               <h3
                 id="delete-dataset-modal-title"
-                className="text-sm font-bold text-content-primary"
+                className="text-sm font-semibold text-content-primary"
               >
                 Delete Dataset?
               </h3>
@@ -243,7 +243,7 @@ export default function DeleteDatasetModal({
               htmlFor="delete-confirm-phrase-input"
               className="block text-xs font-medium text-content-secondary"
             >
-              Type <span className="font-mono font-bold text-rose-400">DELETE</span> to confirm permanent deletion
+              Type <span className="font-mono font-semibold text-rose-400">DELETE</span> to confirm permanent deletion
             </label>
             <input
               id="delete-confirm-phrase-input"

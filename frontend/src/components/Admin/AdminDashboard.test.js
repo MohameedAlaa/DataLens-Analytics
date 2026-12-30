@@ -90,7 +90,7 @@ describe('DEF-C21-01: AdminDashboard canonical database_health handling', () => 
     );
     assert.match(html, /Administrative Operations Console/);
     assert.match(html, /DB ENGINE:/);
-    assert.match(html, /TOTAL USERS/);
+    assert.match(html, /Total users/);
     assert.match(html, /user-directory-heading/);
     assert.match(html, /audit-log-heading/);
   });

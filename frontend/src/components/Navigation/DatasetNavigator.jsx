@@ -339,7 +339,7 @@ export default function DatasetNavigator() {
                 key={ds.dataset_id}
                 className={`
                   group relative flex items-start gap-1 p-2 rounded-lg text-left
-                  transition-all duration-150 ease-out
+                  transition duration-150 ease-out
                   ${isActive
                     ? 'bg-brand-500/10 border border-brand-500/40 shadow-sm'
                     : 'bg-surface-elevated/30 hover:bg-surface-elevated/80 border border-surface-border/60 hover:border-surface-border'

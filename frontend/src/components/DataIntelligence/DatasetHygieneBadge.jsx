@@ -78,7 +78,7 @@ export default function DatasetHygieneBadge({ onOpenSlideOver, isOpen = false, i
         onClick={handleClick}
         onKeyDown={handleKeyDown}
         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-mono font-medium
-                    border transition-all duration-150 ease-out cursor-pointer active:scale-95
+                    border transition duration-150 ease-out cursor-pointer active:scale-95
                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400
                     bg-slate-500/10 text-slate-400 border-slate-500/30 hover:bg-slate-500/20 hover:border-slate-500/50 ${
                       isOpen ? 'ring-2 ring-brand-400/50' : ''
@@ -92,7 +92,7 @@ export default function DatasetHygieneBadge({ onOpenSlideOver, isOpen = false, i
         <Info className="w-3.5 h-3.5 shrink-0" />
         <span className={isMobile ? 'hidden sm:inline font-semibold' : 'font-semibold'}>Hygiene:</span>
         <span>N/A</span>
-        <span className="hidden md:inline px-1 py-0.2 rounded bg-black/30 text-[10px] uppercase font-bold tracking-wider">
+        <span className="hidden md:inline px-1 py-0.2 rounded bg-black/30 text-[11px] font-semibold">
           Empty
         </span>
       </button>
@@ -124,7 +124,7 @@ export default function DatasetHygieneBadge({ onOpenSlideOver, isOpen = false, i
         onClick={handleClick}
         onKeyDown={handleKeyDown}
         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-mono font-medium
-                    border transition-all duration-150 ease-out cursor-pointer active:scale-95
+                    border transition duration-150 ease-out cursor-pointer active:scale-95
                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${colorStyles} ${
                       isOpen ? 'ring-2 ring-brand-400/50' : ''
                     }`}
@@ -140,7 +140,7 @@ export default function DatasetHygieneBadge({ onOpenSlideOver, isOpen = false, i
           {score}%<span className={isMobile ? 'hidden sm:inline' : ''}> Clean</span>
         </span>
         {grade && (
-          <span className="hidden md:inline px-1 py-0.2 rounded bg-black/30 text-[10px] uppercase font-bold tracking-wider">
+          <span className="hidden md:inline px-1 py-0.2 rounded bg-black/30 text-[11px] capitalize font-semibold">
             {grade}
           </span>
         )}
@@ -158,7 +158,7 @@ export default function DatasetHygieneBadge({ onOpenSlideOver, isOpen = false, i
       className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-mono font-medium
                   border border-surface-border bg-surface-card/80 text-content-secondary
                   hover:bg-surface-elevated hover:text-content-primary hover:border-brand-500/40
-                  transition-all duration-150 cursor-pointer active:scale-95
+                  transition duration-150 cursor-pointer active:scale-95
                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${
                     isOpen ? 'ring-2 ring-brand-400/50' : ''
                   }`}

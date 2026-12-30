@@ -148,7 +148,7 @@ export default function DatasetHygieneSlideOver({ isOpen, onClose }) {
                     Dataset Hygiene & Quality Scorecard
                   </h2>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold border ${gradeBadgeColor}`}
+                    className={`px-2 py-0.5 rounded-full text-xs font-mono font-semibold border ${gradeBadgeColor}`}
                     data-testid="hygiene-grade-badge"
                   >
                     {isInsufficientData
@@ -236,7 +236,7 @@ export default function DatasetHygieneSlideOver({ isOpen, onClose }) {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Gauge className="w-4 h-4 text-brand-400" />
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-content-secondary">
+                    <h3 className="text-xs font-semibold text-content-secondary">
                       Multi-Dimensional Quality Scores
                     </h3>
                   </div>
@@ -250,13 +250,13 @@ export default function DatasetHygieneSlideOver({ isOpen, onClose }) {
                   <div className="p-3 rounded-lg bg-surface-elevated/40 border border-surface-border/60">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-content-secondary font-medium">Completeness</span>
-                      <span className="font-mono font-bold text-content-primary">
+                      <span className="font-mono font-semibold text-content-primary">
                         {scores.completeness !== null && scores.completeness !== undefined ? `${scores.completeness}%` : 'N/A'}
                       </span>
                     </div>
                     <div className="w-full bg-surface-bg rounded-full h-1.5 mt-2 overflow-hidden">
                       <div
-                        className="bg-emerald-400 h-1.5 rounded-full transition-all duration-500"
+                        className="bg-emerald-400 h-1.5 rounded-full transition duration-500"
                         style={{ width: `${scores.completeness !== null && scores.completeness !== undefined ? Math.min(100, Math.max(0, scores.completeness)) : 0}%` }}
                       />
                     </div>
@@ -267,13 +267,13 @@ export default function DatasetHygieneSlideOver({ isOpen, onClose }) {
                   <div className="p-3 rounded-lg bg-surface-elevated/40 border border-surface-border/60">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-content-secondary font-medium">Uniqueness</span>
-                      <span className="font-mono font-bold text-content-primary">
+                      <span className="font-mono font-semibold text-content-primary">
                         {scores.uniqueness !== null && scores.uniqueness !== undefined ? `${scores.uniqueness}%` : 'N/A'}
                       </span>
                     </div>
                     <div className="w-full bg-surface-bg rounded-full h-1.5 mt-2 overflow-hidden">
                       <div
-                        className="bg-brand-400 h-1.5 rounded-full transition-all duration-500"
+                        className="bg-brand-400 h-1.5 rounded-full transition duration-500"
                         style={{ width: `${scores.uniqueness !== null && scores.uniqueness !== undefined ? Math.min(100, Math.max(0, scores.uniqueness)) : 0}%` }}
                       />
                     </div>
@@ -284,13 +284,13 @@ export default function DatasetHygieneSlideOver({ isOpen, onClose }) {
                   <div className="p-3 rounded-lg bg-surface-elevated/40 border border-surface-border/60">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-content-secondary font-medium">Consistency</span>
-                      <span className="font-mono font-bold text-content-primary">
+                      <span className="font-mono font-semibold text-content-primary">
                         {scores.consistency !== null && scores.consistency !== undefined ? `${scores.consistency}%` : 'N/A'}
                       </span>
                     </div>
                     <div className="w-full bg-surface-bg rounded-full h-1.5 mt-2 overflow-hidden">
                       <div
-                        className="bg-cyan-400 h-1.5 rounded-full transition-all duration-500"
+                        className="bg-cyan-400 h-1.5 rounded-full transition duration-500"
                         style={{ width: `${scores.consistency !== null && scores.consistency !== undefined ? Math.min(100, Math.max(0, scores.consistency)) : 0}%` }}
                       />
                     </div>
@@ -305,7 +305,7 @@ export default function DatasetHygieneSlideOver({ isOpen, onClose }) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <FileSpreadsheet className="w-4 h-4 text-brand-400" />
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-content-secondary">
+                  <h3 className="text-xs font-semibold text-content-secondary">
                     Column Missing Value Audit · Full Dataset ({totalRows.toLocaleString()} rows)
                   </h3>
                 </div>
@@ -325,7 +325,7 @@ export default function DatasetHygieneSlideOver({ isOpen, onClose }) {
               <div className="border border-surface-border rounded-xl overflow-hidden bg-surface-card/30">
                 <div className="max-h-64 overflow-y-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-surface-elevated/50 text-[11px] font-mono uppercase text-content-muted border-b border-surface-border sticky top-0 backdrop-blur-sm">
+                    <thead className="bg-surface-elevated/50 text-[11px] text-content-muted border-b border-surface-border sticky top-0 backdrop-blur-sm">
                       <tr>
                         <th className="px-3.5 py-2 font-medium">Column</th>
                         <th className="px-3.5 py-2 font-medium">Type</th>
@@ -340,7 +340,7 @@ export default function DatasetHygieneSlideOver({ isOpen, onClose }) {
                         const totalCount = typeof col.total_count === 'number' ? col.total_count : totalRows;
                         let missingPill = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
                         if (missingPct > 20.0) {
-                          missingPill = 'bg-rose-500/15 text-rose-400 border-rose-500/30 font-bold';
+                          missingPill = 'bg-rose-500/15 text-rose-400 border-rose-500/30 font-semibold';
                         } else if (missingPct >= 5.0) {
                           missingPill = 'bg-amber-500/15 text-amber-400 border-amber-500/30 font-medium';
                         }
@@ -384,7 +384,7 @@ export default function DatasetHygieneSlideOver({ isOpen, onClose }) {
             <div className="space-y-3" data-testid="constant-columns-section">
               <div className="flex items-center gap-2">
                 <Layers className="w-4 h-4 text-brand-400" />
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-content-secondary">
+                <h3 className="text-xs font-semibold text-content-secondary">
                   Zero-Variance & Constant Columns
                 </h3>
               </div>
@@ -422,7 +422,7 @@ export default function DatasetHygieneSlideOver({ isOpen, onClose }) {
             <div className="space-y-3" data-testid="duplicate-rows-section">
               <div className="flex items-center gap-2">
                 <Copy className="w-4 h-4 text-brand-400" />
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-content-secondary">
+                <h3 className="text-xs font-semibold text-content-secondary">
                   Duplicate Records Detection
                 </h3>
               </div>
@@ -451,7 +451,7 @@ export default function DatasetHygieneSlideOver({ isOpen, onClose }) {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <AlertOctagon className="w-4 h-4 text-brand-400" />
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-content-secondary">
+                  <h3 className="text-xs font-semibold text-content-secondary">
                     Tukey IQR Outlier Fences
                   </h3>
                 </div>
@@ -471,7 +471,7 @@ export default function DatasetHygieneSlideOver({ isOpen, onClose }) {
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-semibold text-content-primary text-sm">{col.name}</span>
-                          <span className="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-400 border border-rose-500/30 text-[11px] font-bold">
+                          <span className="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-400 border border-rose-500/30 text-[11px] font-semibold">
                             {iqr.outlier_count} Outlier(s) ({iqr.outlier_percentage}%)
                           </span>
                         </div>
@@ -517,7 +517,7 @@ export default function DatasetHygieneSlideOver({ isOpen, onClose }) {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Info className="w-4 h-4 text-brand-400" />
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-content-secondary">
+                  <h3 className="text-xs font-semibold text-content-secondary">
                     Advisory Remediation Recommendations
                   </h3>
                 </div>
@@ -531,7 +531,7 @@ export default function DatasetHygieneSlideOver({ isOpen, onClose }) {
                     let badgeClass = 'bg-brand-500/15 text-brand-400 border-brand-500/30';
                     if (rec.severity === 'critical') {
                       borderClass = 'border-rose-500/30 bg-rose-500/5';
-                      badgeClass = 'bg-rose-500/15 text-rose-400 border-rose-500/30 font-bold';
+                      badgeClass = 'bg-rose-500/15 text-rose-400 border-rose-500/30 font-semibold';
                     } else if (rec.severity === 'warning') {
                       borderClass = 'border-amber-500/30 bg-amber-500/5';
                       badgeClass = 'bg-amber-500/15 text-amber-400 border-amber-500/30';
@@ -544,7 +544,7 @@ export default function DatasetHygieneSlideOver({ isOpen, onClose }) {
                       >
                         <div className="flex items-center justify-between gap-2">
                           <h4 className="text-xs font-semibold text-content-primary">{rec.title}</h4>
-                          <span className={`px-1.5 py-0.2 rounded text-[10px] uppercase font-mono border ${badgeClass}`}>
+                          <span className={`px-1.5 py-0.2 rounded text-[11px] capitalize font-mono border ${badgeClass}`}>
                             {rec.severity}
                           </span>
                         </div>

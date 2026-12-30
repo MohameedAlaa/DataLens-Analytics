@@ -45,7 +45,7 @@ export default class ErrorBoundary extends React.Component {
           <div className="p-6 rounded-2xl border border-red-500/20 bg-red-500/5 text-center space-y-3 max-w-lg w-full mx-auto">
             <div className="flex items-center justify-center gap-2 text-red-400">
               <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <h3 className="heading-xs font-bold text-red-400">
+              <h3 className="heading-xs font-semibold text-red-400">
                 {this.props.title || 'Component Rendering Error'}
               </h3>
             </div>

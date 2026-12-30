@@ -68,8 +68,7 @@ export default function Login() {
   return (
     <AuthLayout
       title="Sign in to DataLens"
-      subtitle="Access your intelligent dataset workspace and grounded AI copilot."
-      badgeText="AUTHENTICATION"
+      subtitle="Your datasets, reports and copilot threads are where you left them"
     >
       {/* Notice Banner (e.g. from password reset) */}
       {noticeMsg && (
@@ -129,7 +128,7 @@ export default function Login() {
               className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-surface-elevated/70 border border-surface-border
                          text-sm text-content-primary placeholder-content-muted/60
                          focus:border-brand-400 focus:ring-1 focus:ring-brand-400/40 focus:outline-none
-                         hover:border-surface-borderStrong transition-all"
+                         hover:border-surface-borderStrong transition"
             />
           </div>
         </div>
@@ -163,7 +162,7 @@ export default function Login() {
               className="w-full h-11 pl-10 pr-10 rounded-xl bg-surface-elevated/70 border border-surface-border
                          text-sm text-content-primary placeholder-content-muted/60
                          focus:border-brand-400 focus:ring-1 focus:ring-brand-400/40 focus:outline-none
-                         hover:border-surface-borderStrong transition-all font-mono"
+                         hover:border-surface-borderStrong transition font-mono"
             />
             <button
               type="button"
@@ -180,11 +179,11 @@ export default function Login() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full h-11 rounded-xl text-xs font-bold uppercase tracking-wider text-[#111215]
+          className="w-full h-11 rounded-xl text-sm font-semibold text-[#111215]
                      bg-brand-400 hover:bg-brand-500 active:scale-[0.98]
-                     border border-brand-300/40 shadow-sm shadow-brand-400/20
+                     border border-brand-300/40
                      focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:outline-none
-                     disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-150
+                     disabled:opacity-50 disabled:cursor-not-allowed transition duration-150
                      flex items-center justify-center gap-2 mt-2"
         >
           {loading ? (
@@ -205,7 +204,7 @@ export default function Login() {
         </div>
         <div className="relative flex justify-center text-[10px]">
           <span className="px-3 bg-surface-card label-caps !text-content-muted">
-            OR CONTINUE WITH
+            or
           </span>
         </div>
       </div>
@@ -222,7 +221,7 @@ export default function Login() {
         Don&apos;t have an account?{' '}
         <Link
           to="/signup"
-          className="font-bold text-brand-400 hover:text-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded"
+          className="font-semibold text-brand-400 hover:text-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded"
         >
           Create workspace account
         </Link>

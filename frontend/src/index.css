@@ -33,7 +33,7 @@ body {
 /* ── Typography & Component Utility Scale ───────────────────────────── */
 @layer components {
   .label-caps {
-    @apply text-[11px] font-mono font-semibold uppercase tracking-[0.08em] text-content-muted;
+    @apply text-xs font-medium text-content-muted;
   }
   .body-xs {
     @apply text-xs leading-relaxed text-content-secondary;
@@ -84,12 +84,12 @@ body {
 
   /* Tabular Numerals for metrics */
   .stat-number {
-    @apply font-mono tabular-nums tracking-tight font-bold text-content-primary;
+    @apply font-mono tabular-nums tracking-tight font-semibold text-content-primary;
   }
 
   /* Interactive Elements */
   .interactive-button {
-    @apply transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400;
+    @apply transition duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400;
   }
 
   /* Accordion Grid Animation Utilities */

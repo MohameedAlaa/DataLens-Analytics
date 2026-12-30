@@ -222,7 +222,7 @@ export default function AdminDashboard() {
         <div className="flex items-center gap-3 sm:gap-4">
           <DataLensLogo size="md" variant="full" />
           <div className="hidden sm:block h-5 w-px bg-surface-border" />
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-400/10 border border-brand-400/30 text-[11px] font-mono font-semibold uppercase tracking-wider text-brand-400">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-400/10 border border-brand-400/30 text-[11px] font-mono font-semibold text-brand-400">
             <Shield className="w-3.5 h-3.5" />
             Admin Control Plane
           </span>
@@ -263,8 +263,8 @@ export default function AdminDashboard() {
         {/* Heading Banner */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-surface-border pb-5">
           <div>
-            <p className="label-caps !text-brand-400 mb-1">PLATFORM GOVERNANCE & RBAC</p>
-            <h1 className="text-xl sm:text-2xl font-bold text-content-primary tracking-tight">
+            <p className="label-caps !text-brand-400 mb-1">Users, roles and system health</p>
+            <h1 className="text-xl sm:text-2xl font-semibold text-content-primary tracking-tight">
               Administrative Operations Console
             </h1>
             <p className="body-xs mt-1">
@@ -281,7 +281,7 @@ export default function AdminDashboard() {
               <span className="text-content-muted">DB ENGINE: </span>
               <span
                 data-testid="admin-db-health-status"
-                className={`font-bold uppercase ${
+                className={`font-semibold capitalize ${
                   dbHealth.isHealthy ? 'text-emerald-400' : 'text-amber-400'
                 }`}
               >
@@ -306,7 +306,7 @@ export default function AdminDashboard() {
               onClick={() => setActionSuccess('')}
               className="text-[11px] font-mono text-content-muted hover:text-content-primary"
             >
-              DISMISS
+              Dismiss
             </button>
           </div>
         )}
@@ -325,7 +325,7 @@ export default function AdminDashboard() {
               onClick={() => setActionError('')}
               className="text-[11px] font-mono text-red-300 hover:text-red-200"
             >
-              DISMISS
+              Dismiss
             </button>
           </div>
         )}
@@ -334,7 +334,7 @@ export default function AdminDashboard() {
         <section aria-label="Platform Telemetry Metrics" className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           <div className="glass-card p-4 space-y-1.5">
             <div className="flex items-center justify-between text-content-muted">
-              <span className="label-caps">TOTAL USERS</span>
+              <span className="label-caps">Total users</span>
               <Users className="w-4 h-4 text-brand-400" />
             </div>
             <p className="text-2xl stat-number">
@@ -345,7 +345,7 @@ export default function AdminDashboard() {
 
           <div className="glass-card p-4 space-y-1.5">
             <div className="flex items-center justify-between text-content-muted">
-              <span className="label-caps">ACTIVE ACCOUNTS</span>
+              <span className="label-caps">Active accounts</span>
               <UserCheck className="w-4 h-4 text-emerald-400" />
             </div>
             <p className="text-2xl stat-number text-emerald-400">
@@ -356,7 +356,7 @@ export default function AdminDashboard() {
 
           <div className="glass-card p-4 space-y-1.5">
             <div className="flex items-center justify-between text-content-muted">
-              <span className="label-caps">VERIFIED EMAILS</span>
+              <span className="label-caps">Verified emails</span>
               <ShieldCheck className="w-4 h-4 text-brand-400" />
             </div>
             <p className="text-2xl stat-number">
@@ -367,7 +367,7 @@ export default function AdminDashboard() {
 
           <div className="glass-card p-4 space-y-1.5">
             <div className="flex items-center justify-between text-content-muted">
-              <span className="label-caps">DATASETS STORED</span>
+              <span className="label-caps">Datasets stored</span>
               <Database className="w-4 h-4 text-brand-400" />
             </div>
             <p className="text-2xl stat-number">
@@ -378,7 +378,7 @@ export default function AdminDashboard() {
 
           <div className="glass-card p-4 space-y-1.5 col-span-2 lg:col-span-1">
             <div className="flex items-center justify-between text-content-muted">
-              <span className="label-caps">STORAGE FOOTPRINT</span>
+              <span className="label-caps">Storage used</span>
               <HardDrive className="w-4 h-4 text-brand-400" />
             </div>
             <p className="text-2xl stat-number">
@@ -456,7 +456,7 @@ export default function AdminDashboard() {
           <div className="overflow-x-auto custom-scrollbar">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-surface-border text-[11px] font-mono uppercase text-content-muted">
+                <tr className="border-b border-surface-border text-[11px] text-content-muted">
                   <th className="py-2.5 px-3">User Identity</th>
                   <th className="py-2.5 px-3">Role</th>
                   <th className="py-2.5 px-3">Status</th>
@@ -487,7 +487,7 @@ export default function AdminDashboard() {
                       <tr key={u.id} className="hover:bg-surface-elevated/30 transition-colors">
                         <td className="py-3 px-3">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-7 h-7 rounded-lg bg-brand-400/15 border border-brand-400/30 text-brand-300 flex items-center justify-center text-[11px] font-bold font-mono shrink-0">
+                            <div className="w-7 h-7 rounded-lg bg-brand-400/15 border border-brand-400/30 text-brand-300 flex items-center justify-center text-[11px] font-semibold font-mono shrink-0">
                               {(u.full_name || u.email || 'U').charAt(0).toUpperCase()}
                             </div>
                             <div className="min-w-0">
@@ -496,8 +496,8 @@ export default function AdminDashboard() {
                                   {u.full_name || 'Unnamed User'}
                                 </span>
                                 {isSelf && (
-                                  <span className="px-1.5 py-0.2 rounded bg-brand-400/20 text-brand-300 text-[9px] font-mono font-bold uppercase">
-                                    YOU
+                                  <span className="px-1.5 py-0.2 rounded bg-brand-400/20 text-brand-300 text-[11px] font-mono font-semibold">
+                                    You
                                   </span>
                                 )}
                               </div>
@@ -510,7 +510,7 @@ export default function AdminDashboard() {
 
                         <td className="py-3 px-3">
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-bold uppercase border ${
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold capitalize border ${
                               u.role === 'admin'
                                 ? 'bg-brand-400/15 text-brand-300 border-brand-400/30'
                                 : 'bg-surface-elevated text-content-secondary border-surface-border'
@@ -683,7 +683,7 @@ export default function AdminDashboard() {
           <div className="overflow-x-auto custom-scrollbar">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-surface-border text-[11px] font-mono uppercase text-content-muted">
+                <tr className="border-b border-surface-border text-[11px] text-content-muted">
                   <th className="py-2.5 px-3">Timestamp (UTC)</th>
                   <th className="py-2.5 px-3">Action</th>
                   <th className="py-2.5 px-3">Entity</th>

@@ -174,7 +174,7 @@ export default function ReportsView({ initialReportId = null }) {
               <FileText className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-content-primary">
+              <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-content-primary">
                 Analytical Reports
               </h2>
               <p className="text-xs text-content-secondary">
@@ -246,7 +246,7 @@ export default function ReportsView({ initialReportId = null }) {
             <div className="flex items-center justify-between border-b border-surface-border/60 pb-3">
               <div className="flex items-center gap-2">
                 <Plus className="w-4 h-4 text-brand-400" />
-                <h3 className="text-sm font-bold text-content-primary">Create Analytical Report</h3>
+                <h3 className="text-sm font-semibold text-content-primary">Create Analytical Report</h3>
               </div>
               <button
                 type="button"
@@ -270,7 +270,7 @@ export default function ReportsView({ initialReportId = null }) {
               </div>
 
               <div>
-                <label className="block text-[10px] font-mono uppercase text-content-muted mb-1">
+                <label className="block text-[11px] text-content-muted mb-1">
                   Report Title *
                 </label>
                 <input
@@ -284,7 +284,7 @@ export default function ReportsView({ initialReportId = null }) {
               </div>
 
               <div>
-                <label className="block text-[10px] font-mono uppercase text-content-muted mb-1">
+                <label className="block text-[11px] text-content-muted mb-1">
                   Description (optional)
                 </label>
                 <textarea
@@ -352,11 +352,11 @@ export default function ReportsView({ initialReportId = null }) {
             <div
               key={report.id}
               onClick={() => setActiveReportId(report.id)}
-              className="rounded-2xl border border-surface-border bg-surface-card/90 p-5 shadow-card hover:border-brand-500/40 hover:shadow-elevated transition-all duration-200 cursor-pointer flex flex-col justify-between space-y-3 group"
+              className="rounded-2xl border border-surface-border bg-surface-card/90 p-5 shadow-card hover:border-brand-500/40 hover:shadow-elevated transition duration-200 cursor-pointer flex flex-col justify-between space-y-3 group"
             >
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/20">
+                  <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/20">
                     {report.item_count || 0} pinned item{(report.item_count || 0) !== 1 ? 's' : ''}
                   </span>
                   <button
@@ -376,7 +376,7 @@ export default function ReportsView({ initialReportId = null }) {
                   </button>
                 </div>
 
-                <h3 className="text-sm font-bold text-content-primary group-hover:text-brand-400 transition-colors line-clamp-1">
+                <h3 className="text-sm font-semibold text-content-primary group-hover:text-brand-400 transition-colors line-clamp-1">
                   {report.title}
                 </h3>
 

@@ -141,7 +141,7 @@ export default function PinToReportModal({ onViewReport }) {
               <Pin className="w-4 h-4" />
             </div>
             <div>
-              <h3 id="pin-modal-title" className="text-sm font-bold text-content-primary">
+              <h3 id="pin-modal-title" className="text-sm font-semibold text-content-primary">
                 Pin to Report
               </h3>
               <p className="text-[11px] text-content-muted">
@@ -166,7 +166,7 @@ export default function PinToReportModal({ onViewReport }) {
             <Check className="w-8 h-8 text-brand-400 mx-auto" />
             <p className="text-xs font-semibold text-content-primary">
               Artifact successfully pinned to{' '}
-              <span className="text-brand-400 font-bold">{successReport.title}</span>!
+              <span className="text-brand-400 font-semibold">{successReport.title}</span>!
             </p>
             {onViewReport && (
               <button
@@ -208,9 +208,9 @@ export default function PinToReportModal({ onViewReport }) {
             {/* ── Artifact Preview Snippet ───────────────────────── */}
             {pinTarget && (
               <div className="p-2.5 rounded-xl bg-surface-elevated/40 border border-surface-border/40 text-xs space-y-1">
-                <span className="text-[10px] font-mono uppercase text-content-muted">Target Artifact</span>
+                <span className="text-[11px] text-content-muted">Target Artifact</span>
                 <div className="flex items-center gap-2 font-medium text-content-primary">
-                  <span className="px-1.5 py-0.5 rounded bg-brand-500/10 text-brand-400 text-[10px] uppercase font-mono">
+                  <span className="px-1.5 py-0.5 rounded bg-brand-500/10 text-brand-400 text-[11px] capitalize font-mono">
                     {pinTarget.item_type}
                   </span>
                   <span className="truncate">{pinTarget.title || 'Untitled Artifact'}</span>
@@ -266,7 +266,7 @@ export default function PinToReportModal({ onViewReport }) {
               ) : (
                 <div className="space-y-2.5">
                   <div>
-                    <label className="block text-[10px] font-mono uppercase text-content-muted mb-1">
+                    <label className="block text-[11px] text-content-muted mb-1">
                       New Report Title *
                     </label>
                     <input
@@ -279,7 +279,7 @@ export default function PinToReportModal({ onViewReport }) {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-mono uppercase text-content-muted mb-1">
+                    <label className="block text-[11px] text-content-muted mb-1">
                       Report Description (optional)
                     </label>
                     <input
@@ -296,7 +296,7 @@ export default function PinToReportModal({ onViewReport }) {
 
             {/* ── Optional Initial Commentary ───────────────────── */}
             <div>
-              <label className="block text-[10px] font-mono uppercase text-content-muted mb-1">
+              <label className="block text-[11px] text-content-muted mb-1">
                 Initial Annotation Note (optional)
               </label>
               <textarea

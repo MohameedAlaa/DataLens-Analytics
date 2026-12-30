@@ -49,7 +49,7 @@ export default function ReportItemCard({
       onDrop={(e) => onDrop(e, index)}
       onDragEnd={onDragEnd}
       className={`report-item-card rounded-2xl border border-surface-border bg-surface-card/95 shadow-card
-        p-4 sm:p-5 flex flex-col space-y-3.5 transition-all duration-200
+        p-4 sm:p-5 flex flex-col space-y-3.5 transition duration-200
         hover:border-surface-borderStrong hover:shadow-elevated
         ${isDragging ? 'opacity-40 border-dashed border-brand-400 scale-[0.99]' : ''}`}
     >
@@ -66,7 +66,7 @@ export default function ReportItemCard({
           </div>
 
           {/* Position Index Badge */}
-          <span className="report-item-badge px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-surface-elevated border border-surface-border text-content-muted">
+          <span className="report-item-badge px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-surface-elevated border border-surface-border text-content-muted">
             #{index + 1}
           </span>
 

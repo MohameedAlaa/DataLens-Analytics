@@ -145,9 +145,8 @@ export default function VerifyEmail() {
 
   return (
     <AuthLayout
-      title="Verify Your Email"
-      subtitle="Enter the 6-digit authentication challenge sent to your inbox."
-      badgeText="SECURITY CHALLENGE"
+      title="Verify your email"
+      subtitle="Enter the 6-digit code we sent to your inbox"
     >
       {/* Notice Banner */}
       {successNotice && (
@@ -194,7 +193,7 @@ export default function VerifyEmail() {
               className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-surface-elevated/70 border border-surface-border
                          text-sm text-content-primary placeholder-content-muted/60
                          focus:border-brand-400 focus:ring-1 focus:ring-brand-400/40 focus:outline-none
-                         hover:border-surface-borderStrong transition-all"
+                         hover:border-surface-borderStrong transition"
             />
           </div>
         </div>
@@ -209,7 +208,7 @@ export default function VerifyEmail() {
               6-Digit Security Code
             </label>
             <span className="text-[10px] font-mono text-content-muted">
-              EXPIRES IN 10 MIN
+              Expires in 10 min
             </span>
           </div>
 
@@ -230,8 +229,8 @@ export default function VerifyEmail() {
                 onChange={(e) => handleDigitChange(idx, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(idx, e)}
                 aria-label={`Digit ${idx + 1} of 6`}
-                className={`w-11 sm:w-12 h-13 sm:h-14 text-center font-mono text-xl sm:text-2xl font-bold rounded-xl
-                           bg-surface-elevated border transition-all duration-150 focus:outline-none
+                className={`w-11 sm:w-12 h-13 sm:h-14 text-center font-mono text-xl sm:text-2xl font-semibold rounded-xl
+                           bg-surface-elevated border transition duration-150 focus:outline-none
                            ${
                              digit
                                ? 'border-brand-400/70 text-brand-300 bg-brand-400/[0.04]'
@@ -247,11 +246,11 @@ export default function VerifyEmail() {
         <button
           type="submit"
           disabled={loading || fullCode.length !== 6}
-          className="w-full h-11 rounded-xl text-xs font-bold uppercase tracking-wider text-[#111215]
+          className="w-full h-11 rounded-xl text-sm font-semibold text-[#111215]
                      bg-brand-400 hover:bg-brand-500 active:scale-[0.98]
-                     border border-brand-300/40 shadow-sm shadow-brand-400/20
+                     border border-brand-300/40
                      focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:outline-none
-                     disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-150
+                     disabled:opacity-50 disabled:cursor-not-allowed transition duration-150
                      flex items-center justify-center gap-2 mt-2"
         >
           {loading ? (
